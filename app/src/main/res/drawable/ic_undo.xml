@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source: https://www.svgrepo.com/svg/449311/undo (UXAspects Sharp Cornered Icons, UXAspects, Apache) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M15,7 H4.41 L8.36,3.05 L6.95,1.64 L0.59,8 L6.95,14.36 L8.36,12.95 L4.41,9 H15 C18.31,9 21,11.69 21,15 C21,18.31 18.31,21 15,21 H11 V23 H15 C19.41,23 23,19.41 23,15 C23,10.59 19.41,7 15,7 Z" />
+</vector>

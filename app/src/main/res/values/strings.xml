@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyScoolDiary</string>
+
+    <!-- Login -->
+    <string name="login_title">MyScoolDiary</string>
+    <string name="login_subtitle">Дневник e-schools.by</string>
+    <string name="login_hint">Войдите в аккаунт ученика или родителя</string>
+    <string name="login_button">Войти</string>
+    <string name="login_web_title">Вход</string>
+    <string name="cancel">Отмена</string>
+    <string name="login_closing">Сохраняем сессию…</string>
+
+    <!-- Common -->
+    <string name="loading">Загрузка…</string>
+    <string name="loading_week">Загрузка недели…</string>
+    <string name="loading_grades">Загрузка оценок…</string>
+    <string name="retry">Повторить</string>
+    <string name="logout">Выйти</string>
+    <string name="refresh">Обновить</string>
+    <string name="open_menu">Открыть меню</string>
+    <string name="press_back_again">Нажмите «Назад» ещё раз для выхода</string>
+    <string name="reset_to_current">К текущей неделе</string>
+    <string name="previous_week">Предыдущая неделя</string>
+    <string name="next_week">Следующая неделя</string>
+    <string name="today">Сегодня</string>
+    <string name="week">Неделя</string>
+    <string name="subject">Предмет</string>
+    <string name="homework">ДЗ: %1$s</string>
+    <string name="no_topic">Тема урока не указана</string>
+    <string name="lessons_end">Окончание уроков: %1$s</string>
+    <string name="close">Закрыть</string>
+    <string name="classroom">каб. %1$s</string>
+    <string name="no_data">Нет данных</string>
+    <string name="no_data_desc">Нет связи и нет сохранённых данных.</string>
+    <string name="student_unknown">Не удалось определить ученика. Войдите снова.</string>
+    <string name="cached_banner">Показаны данные на %1$s</string>
+    <string name="cached_banner_no_date">Показаны сохранённые данные</string>
+    <string name="no_connection">Нет соединения с интернетом</string>
+    <string name="connection_restored">Соединение с интернетом восстановлено</string>
+
+    <!-- Tabs -->
+    <string name="tab_diary">Дневник</string>
+    <string name="tab_grades">Оценки</string>
+    <string name="tab_settings">Настройки</string>
+    <string name="tab_bells">Звонки</string>
+    <string name="no_bells">Нет расписания звонков</string>
+    <string name="no_bells_desc">Не удалось загрузить расписание звонков школы.</string>
+    <string name="break_time">Перемена</string>
+
+    <!-- Diary -->
+    <string name="no_diary">Нет дневника</string>
+    <string name="no_diary_desc">Данные появятся после загрузки недели.</string>
+    <string name="no_lessons">Нет уроков</string>
+    <string name="no_lessons_desc">Не удалось загрузить расписание этой недели.</string>
+    <string name="day_number">День %1$d</string>
+    <string name="day_unknown">День</string>
+
+    <!-- Grades -->
+    <string name="no_grades">Нет оценок</string>
+    <string name="no_grades_desc">Аналитика по предметам появится после загрузки.</string>
+    <string name="marks_count">Отметок: %1$d</string>
+    <string name="average_score">Средний балл</string>
+    <string name="numeric_marks">Числовых отметок</string>
+    <string name="goal">До цели</string>
+    <string name="goal_reached">Цель достигнута</string>
+    <string name="goal_impossible">Цель недостижима</string>
+    <string name="marks_to_goal">До цели — ещё %1$d</string>
+    <string name="marks_section">Отметки</string>
+    <string name="no_marks">Нет отметок за текущий период.</string>
+    <string name="finals_section">Четвертные и годовые</string>
+    <string name="tab_current_grades">Текущие оценки</string>
+    <string name="finals_section_detail">Итоговые оценки</string>
+    <string name="no_finals">Итоговые оценки недоступны.</string>
+    <string name="quarter_1">I четверть</string>
+    <string name="quarter_2">II четверть</string>
+    <string name="quarter_3">III четверть</string>
+    <string name="quarter_4">IV четверть</string>
+    <string name="quarter_1_short">I</string>
+    <string name="quarter_2_short">II</string>
+    <string name="quarter_3_short">III</string>
+    <string name="quarter_4_short">IV</string>
+    <string name="exam">Экзамен</string>
+    <string name="exam_short">Экз.</string>
+    <string name="year">Год</string>
+
+    <!-- Settings -->
+    <string name="theme">Тема</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_system">Системная</string>
+    <string name="accent">Акцентный цвет</string>
+    <string name="accent_green">Зелёный</string>
+    <string name="accent_blue">Синий</string>
+    <string name="accent_purple">Фиолетовый</string>
+    <string name="accent_orange">Оранжевый</string>
+    <string name="accent_red">Красный</string>
+    <string name="child">Ребёнок</string>
+    <string name="account">Аккаунт</string>
+    <string name="user">Пользователь</string>
+    <string name="about">О приложении</string>
+    <string name="version">Версия</string>
+    <string name="disclaimer">Приложение не собирает телеметрию, не отправляет данные на сторонние серверы и не хранит пароли: вход выполняется во встроенном браузере сайта дневника.</string>
+</resources>

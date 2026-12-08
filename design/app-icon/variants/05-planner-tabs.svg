@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#DDFB93"/>
+      <stop offset="0.55" stop-color="#BCF25A"/>
+      <stop offset="1" stop-color="#9BDD22"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#15452C"/>
+      <stop offset="1" stop-color="#071C12"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E7F2D2"/>
+    </linearGradient>
+  </defs>
+
+  <rect data-layer="background" width="108" height="108" fill="url(#bg)"/>
+
+  <!-- page block -->
+  <rect x="32" y="22" width="54" height="69" rx="7" fill="url(#page)"/>
+
+  <!-- index tabs -->
+  <g fill="#0B2B1D">
+    <rect x="85" y="30" width="8" height="11" rx="4"/>
+    <rect x="85" y="46" width="8" height="11" rx="4"/>
+    <rect x="85" y="62" width="8" height="11" rx="4"/>
+  </g>
+
+  <!-- cover -->
+  <rect x="24" y="17" width="56" height="70" rx="9" fill="url(#ink)"/>
+
+  <!-- elastic band -->
+  <rect x="70" y="17" width="5" height="70" rx="2.5" fill="#B7F04A"/>
+</svg>

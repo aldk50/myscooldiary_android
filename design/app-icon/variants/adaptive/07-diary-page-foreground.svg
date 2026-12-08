@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+<defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#15452C"/>
+      <stop offset="1" stop-color="#071C12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.7" cy="0.18" r="0.7">
+      <stop offset="0" stop-color="#3C8A53" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3C8A53" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#DDFB93"/>
+      <stop offset="0.5" stop-color="#BFF257"/>
+      <stop offset="1" stop-color="#98D51D"/>
+    </linearGradient>
+  </defs>
+<g transform="translate(54 54) scale(0.74) translate(-54 -54)">
+<!-- diary page with a folded corner -->
+  <path fill="url(#page)"
+        d="M36 18H70L84 32V82A8 8 0 0 1 76 90H36A8 8 0 0 1 28 82V26A8 8 0 0 1 36 18Z"/>
+  <path fill="#F8FBF3" d="M70 18L84 32H70Z"/>
+
+  <!-- ruled lines -->
+  <g stroke="#0B2B1D" stroke-opacity="0.28" stroke-width="2.4" stroke-linecap="round">
+    <path d="M38 48H70"/>
+    <path d="M38 57H70"/>
+    <path d="M38 66H62"/>
+  </g>
+
+  <!-- cream bookmark -->
+  <path fill="#F8FBF3" stroke="#0B2B1D" stroke-width="1.6" stroke-linejoin="round"
+        d="M52 12H60V39L56 35L52 39Z"/>
+</g>
+</svg>

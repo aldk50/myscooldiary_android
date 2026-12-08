@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#15452C"/>
+      <stop offset="1" stop-color="#071C12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.7" cy="0.18" r="0.7">
+      <stop offset="0" stop-color="#3C8A53" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3C8A53" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E7F2D2"/>
+    </linearGradient>
+  </defs>
+
+  <rect data-layer="background" width="108" height="108" fill="url(#bg)"/>
+  <rect data-layer="background" width="108" height="108" fill="url(#glow)"/>
+
+  <!-- page block -->
+  <rect x="30" y="24" width="54" height="68" rx="7" fill="#E7F2D2"/>
+  <path d="M80 32V84" stroke="#C9D8B4" stroke-width="1.2" opacity="0.8"/>
+
+  <!-- ink spine -->
+  <rect x="21" y="18" width="54" height="68" rx="9" fill="#0B2B1D"/>
+
+  <!-- cream cover -->
+  <path fill="url(#cover)" d="M28 18H66A9 9 0 0 1 75 27V77A9 9 0 0 1 66 86H28Z"/>
+  <path d="M31.5 22H65.5A5 5 0 0 1 70.5 27V77A5 5 0 0 1 65.5 82H31.5Z"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>
+
+  <!-- pencil, tucked under the band -->
+  <g transform="rotate(35 54 54)">
+    <rect x="56.5" y="22" width="7" height="64" rx="3.5"
+          fill="#B7F04A" stroke="#0B2B1D" stroke-width="1.5"/>
+    <rect x="56.5" y="16" width="7" height="8" rx="3.5"
+          fill="#F8FBF3" stroke="#0B2B1D" stroke-width="1.5"/>
+    <path d="M56.5 86H63.5L60 95Z" fill="#F8FBF3" stroke="#0B2B1D"
+          stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M58 91L60 95L62 91Z" fill="#0B2B1D"/>
+  </g>
+
+  <!-- elastic band -->
+  <rect x="66.5" y="18" width="4.5" height="68" rx="2.2" fill="#0B2B1D"/>
+</svg>

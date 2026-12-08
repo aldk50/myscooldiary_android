@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#15452C"/>
+      <stop offset="1" stop-color="#071C12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.68" cy="0.16" r="0.72">
+      <stop offset="0" stop-color="#3C8A53" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3C8A53" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#DDFB93"/>
+      <stop offset="0.55" stop-color="#BFF257"/>
+      <stop offset="1" stop-color="#98D51D"/>
+    </linearGradient>
+  </defs>
+
+  <rect data-layer="background" width="108" height="108" fill="url(#bg)"/>
+  <rect data-layer="background" width="108" height="108" fill="url(#glow)"/>
+
+  <!-- ribbon tails -->
+  <path fill="#9AD61F" d="M38 24H48L54 52L44 56Z"/>
+  <path fill="#8CCB1F" d="M60 24H70L64 56L54 52Z"/>
+
+  <!-- medal -->
+  <circle cx="54" cy="66" r="21" fill="url(#gold)"/>
+  <circle cx="54" cy="66" r="15" fill="none" stroke="#0B2B1D" stroke-width="2.4" opacity="0.85"/>
+
+  <!-- star -->
+  <path fill="#0B2B1D"
+        d="M54 54.5L56.9 62L64.9 62.4L58.7 67.5L60.8 75.3L54 70.9L47.2 75.3L49.3 67.5L43.1 62.4L51.1 62Z"/>
+
+  <!-- shine -->
+  <path d="M42 57C44 52.5 48 49.5 53 48.5" fill="none" stroke="#FFFFFF"
+        stroke-opacity="0.3" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

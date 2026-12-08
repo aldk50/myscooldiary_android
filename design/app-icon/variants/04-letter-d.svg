@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#DFFB96"/>
+      <stop offset="0.5" stop-color="#BFF257"/>
+      <stop offset="1" stop-color="#98D51D"/>
+    </linearGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="20" y1="20" x2="88" y2="88">
+      <stop offset="0" stop-color="#123D27"/>
+      <stop offset="1" stop-color="#071C12"/>
+    </linearGradient>
+  </defs>
+
+  <rect data-layer="background" width="108" height="108" fill="url(#bg)"/>
+
+  <!-- Cyrillic D monogram: flat top, slanted left side, vertical right side -->
+  <g fill="none" stroke="url(#ink)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M47 28H77V68H29Z"/>
+    <path d="M29 68V82M77 68V82"/>
+  </g>
+</svg>

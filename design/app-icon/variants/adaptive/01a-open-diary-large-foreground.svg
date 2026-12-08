@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+<defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#DDFB93"/>
+      <stop offset="0.55" stop-color="#BCF25A"/>
+      <stop offset="1" stop-color="#9BDD22"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EDF6DA"/>
+    </linearGradient>
+  </defs>
+<g transform="translate(54 54) scale(0.79) translate(-54 -54)">
+<!-- +8%: same drawing, a little more presence -->
+  <g transform="translate(54 54) scale(1.08) translate(-54 -54)">
+    <path fill="#0B2B1D" d="M54 36C45 30.5 33 29.3 22 32.6V77.4C33 74.2 45 75.4 54 80.8Z"/>
+    <path fill="#0B2B1D" d="M54 36C63 30.5 75 29.3 86 32.6V77.4C75 74.2 63 75.4 54 80.8Z"/>
+
+    <path fill="url(#paper)" d="M53 43.6C46.5 39.3 37.5 38.5 27.5 40.8V70.2C37.5 67.9 46.5 68.7 53 73Z"/>
+    <path fill="url(#paper)" d="M55 43.6C61.5 39.3 70.5 38.5 80.5 40.8V70.2C70.5 67.9 61.5 68.7 55 73Z"/>
+
+    <g stroke="#0B2B1D" stroke-opacity="0.14" stroke-width="2.4" stroke-linecap="round">
+      <path d="M31.5 49.5H47.5"/>
+      <path d="M31.5 56H47.5"/>
+      <path d="M31.5 62.5H43"/>
+    </g>
+
+    <path fill="#B7F04A" stroke="#0B2B1D" stroke-width="1.8" stroke-linejoin="round"
+          d="M66.5 39.5H74.5V58L70.5 54L66.5 58Z"/>
+  </g>
+</g>
+</svg>

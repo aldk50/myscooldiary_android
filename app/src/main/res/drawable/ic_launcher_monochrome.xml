@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Themed (Android 13+) silhouette: the same open diary, one color. -->
+    <group
+        android:scaleX="0.8532"
+        android:scaleY="0.8532"
+        android:pivotX="54"
+        android:pivotY="54">
+        <path
+            android:fillColor="#000000"
+            android:pathData="M54 36C45 30.5 33 29.3 22 32.6V77.4C33 74.2 45 75.4 54 80.8Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M54 36C63 30.5 75 29.3 86 32.6V77.4C75 74.2 63 75.4 54 80.8Z" />
+    </group>
+</vector>

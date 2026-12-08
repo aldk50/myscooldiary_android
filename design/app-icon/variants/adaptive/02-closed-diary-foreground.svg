@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+<defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#15452C"/>
+      <stop offset="1" stop-color="#071C12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.18" r="0.7">
+      <stop offset="0" stop-color="#3C8A53" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3C8A53" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#DDFB93"/>
+      <stop offset="0.55" stop-color="#B9F04F"/>
+      <stop offset="1" stop-color="#98D51D"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E7F2D2"/>
+    </linearGradient>
+  </defs>
+<g transform="translate(54 54) scale(0.68) translate(-54 -54)">
+<!-- page block peeking from under the cover -->
+  <rect x="31" y="23" width="56" height="68" rx="7" fill="url(#page)"/>
+  <path d="M80 31V84" stroke="#C9D8B4" stroke-width="1.2" opacity="0.8"/>
+  <path d="M84 31V84" stroke="#C9D8B4" stroke-width="1.2" opacity="0.5"/>
+
+  <!-- cover base = darker lime spine -->
+  <rect x="21" y="17" width="59" height="69" rx="9" fill="#8CCB1F"/>
+
+  <!-- front cover -->
+  <path fill="url(#cover)"
+        d="M28 17H71A9 9 0 0 1 80 26V77A9 9 0 0 1 71 86H28Z"/>
+  <path d="M31.5 21.5H70.5A5 5 0 0 1 75.5 26.5V76.5A5 5 0 0 1 70.5 81.5H31.5Z"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.2"/>
+
+  <!-- elastic band -->
+  <rect x="71.5" y="17" width="4.6" height="69" rx="2.3" fill="#0B2B1D"/>
+
+  <!-- cream ribbon bookmark -->
+  <path fill="url(#page)" d="M48 17H56V52L52 47.5L48 52Z"/>
+  <path d="M52 20V47" stroke="#C3D3AC" stroke-width="1.1" opacity="0.8"/>
+</g>
+</svg>

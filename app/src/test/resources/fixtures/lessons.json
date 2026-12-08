@@ -1,0 +1,26 @@
+[
+  {
+    "day_of_week": 1,
+    "date": "2026-12-01",
+    "slots": [
+      {
+        "number": 1,
+        "subject_title": "Математика",
+        "homework": "№ 12",
+        "topic": "Дроби",
+        "lesson_mark": {
+          "mark": "5/4",
+          "kind": "DOUBLE"
+        }
+      },
+      {
+        "number": 2,
+        "subject_title": "Физика",
+        "lesson_mark": {
+          "mark": "н",
+          "kind": "ABSENT"
+        }
+      }
+    ]
+  }
+]

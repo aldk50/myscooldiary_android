@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+<defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A8E62D"/>
+      <stop offset="0.55" stop-color="#C4F45F"/>
+      <stop offset="1" stop-color="#DFFB96"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EDF6DA"/>
+    </linearGradient>
+  </defs>
+<g transform="translate(54 54) scale(0.71) translate(-54 -54)">
+<!-- calendar shadow -->
+  <rect x="22" y="28" width="64" height="60" rx="11" fill="#5F9B0C" opacity="0.38"/>
+
+  <!-- calendar body -->
+  <rect x="22" y="24" width="64" height="60" rx="11" fill="url(#paper)"/>
+
+  <!-- ink header -->
+  <path fill="#0B2B1D" d="M33 24H75A11 11 0 0 1 86 35V40H22V35A11 11 0 0 1 33 24Z"/>
+
+  <!-- rings -->
+  <rect x="34" y="15" width="5" height="15" rx="2.5" fill="#0B2B1D"/>
+  <rect x="69" y="15" width="5" height="15" rx="2.5" fill="#0B2B1D"/>
+
+  <!-- check mark -->
+  <path d="M38 60L49 71L70 48" fill="none" stroke="#0B2B1D" stroke-width="8"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

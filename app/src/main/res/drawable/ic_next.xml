@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source: https://www.svgrepo.com/svg/449159/next (UXAspects Sharp Cornered Icons, UXAspects, Apache) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.8,23.7 L5.4,22.3 L15.7,12 L5.4,1.7 L6.8,0.3 L18.5,12 Z" />
+</vector>

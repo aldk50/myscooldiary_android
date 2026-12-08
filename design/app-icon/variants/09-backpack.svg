@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#15452C"/>
+      <stop offset="1" stop-color="#071C12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.7" cy="0.16" r="0.72">
+      <stop offset="0" stop-color="#3C8A53" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3C8A53" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#DDFB93"/>
+      <stop offset="0.55" stop-color="#BFF257"/>
+      <stop offset="1" stop-color="#98D51D"/>
+    </linearGradient>
+  </defs>
+
+  <rect data-layer="background" width="108" height="108" fill="url(#bg)"/>
+  <rect data-layer="background" width="108" height="108" fill="url(#glow)"/>
+
+  <!-- handle -->
+  <path d="M44 29C44 20 64 20 64 29" fill="none" stroke="#0B2B1D"
+        stroke-width="7" stroke-linecap="round"/>
+  <path d="M44 29C44 20 64 20 64 29" fill="none" stroke="#BFF257"
+        stroke-width="3" stroke-linecap="round"/>
+
+  <!-- shoulder straps -->
+  <rect x="27" y="34" width="6.5" height="48" rx="3.2" fill="#1E5A38"/>
+  <rect x="74.5" y="34" width="6.5" height="48" rx="3.2" fill="#1E5A38"/>
+
+  <!-- body -->
+  <rect x="30.5" y="27" width="47" height="60" rx="14" fill="url(#bag)"/>
+
+  <!-- top flap -->
+  <path fill="#9AD61F" d="M30.5 41C30.5 31 38 27 54 27C70 27 77.5 31 77.5 41V45H30.5Z"/>
+  <path d="M30.5 45H77.5" stroke="#0B2B1D" stroke-opacity="0.25" stroke-width="1.8"/>
+
+  <!-- front pocket -->
+  <rect x="38" y="55" width="32" height="24" rx="7" fill="#0B2B1D"/>
+  <path d="M42 60.5H66" stroke="#B7F04A" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="60" y="58" width="6" height="5" rx="1.8" fill="#B7F04A"/>
+
+  <!-- highlight -->
+  <path d="M37 44C37 37 40.5 33.5 47 32.5" fill="none" stroke="#FFFFFF"
+        stroke-opacity="0.22" stroke-width="3" stroke-linecap="round"/>
+</svg>

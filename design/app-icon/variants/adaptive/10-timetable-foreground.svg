@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+<defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#DDFB93"/>
+      <stop offset="0.55" stop-color="#BCF25A"/>
+      <stop offset="1" stop-color="#9BDD22"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#15452C"/>
+      <stop offset="1" stop-color="#071C12"/>
+    </linearGradient>
+  </defs>
+<g transform="translate(54 54) scale(0.75) translate(-54 -54)">
+<!-- schedule card -->
+  <rect x="25" y="24" width="58" height="62" rx="13" fill="#5F9B0C" opacity="0.28"/>
+  <rect x="25" y="22" width="58" height="62" rx="13" fill="url(#ink)"/>
+
+  <!-- bookmark tab -->
+  <path fill="#BFF257" d="M69 22H77V36L73 32L69 36Z"/>
+
+  <!-- card title -->
+  <rect x="34" y="32" width="20" height="6" rx="3" fill="#BFF257"/>
+
+  <!-- selected lesson -->
+  <rect x="31" y="54" width="46" height="13" rx="4" fill="#BFF257" opacity="0.15"/>
+
+  <!-- lesson rows -->
+  <circle cx="36" cy="47" r="3.2" fill="#BFF257"/>
+  <rect x="43" y="44.3" width="28" height="5.4" rx="2.7" fill="#BFF257" opacity="0.92"/>
+
+  <circle cx="36" cy="60.5" r="3.2" fill="#BFF257"/>
+  <rect x="43" y="57.8" width="22" height="5.4" rx="2.7" fill="#BFF257" opacity="0.62"/>
+
+  <circle cx="36" cy="74" r="3.2" fill="#BFF257"/>
+  <rect x="43" y="71.3" width="26" height="5.4" rx="2.7" fill="#BFF257" opacity="0.38"/>
+</g>
+</svg>
