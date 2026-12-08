@@ -2,6 +2,8 @@
 
 Неофициальный клиент электронного дневника [e-schools.by](https://e-schools.by) для Android 10+, написанный на Kotlin и Jetpack Compose.
 
+Репозиторий: https://github.com/aldk50/myscooldiary_android
+
 > Приложение не собирает телеметрию, не отправляет данные на сторонние серверы и не хранит пароли: вход выполняется во встроенном браузере сайта дневника.
 
 ## Возможности
@@ -22,7 +24,7 @@
 
 - JDK 17+ (проверено с JDK 21), Android SDK platform 36, Gradle 8.9 (Wrapper включён).
 - `minSdk = 29` (Android 10), `targetSdk = 36`.
-- `applicationId = by.myscooldiary.app` сохранён намеренно — чтобы не потерять данные и сессию уже установленного приложения.
+- `applicationId = by.myscooldiary.app`. При переходе с версии с другим идентификатором пакета данные и сессия не переносятся — требуется повторный вход.
 - Версия: **1.0.1** (`versionCode = 2`).
 
 ```powershell
