@@ -10,4 +10,7 @@ build/
 .cxx
 *.apk
 *.aab
+keystore.properties
+*.jks
+*.keystore
 device-screenshot.png
