@@ -58,7 +58,7 @@ fun SettingsScreen(
                 title = {
                     ScreenTitle(
                         stringResource(R.string.tab_settings),
-                        state.className,
+                        null,
                         null,
                     )
                 },
