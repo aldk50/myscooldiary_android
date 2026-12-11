@@ -28,6 +28,12 @@ class NetworkMonitor(context: Context) {
     /** Instant check — a cached StateFlow value can be stale for a moment. */
     fun isOnline(): Boolean = isOnlineNow()
 
+    fun isWifiConnected(): Boolean {
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+    }
+
     private fun refresh() {
         _online.value = isOnlineNow()
     }

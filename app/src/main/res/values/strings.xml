@@ -12,6 +12,23 @@
     <string name="login_closing">Сохраняем сессию…</string>
     <string name="session_expired">Сессия истекла. Войдите снова.</string>
 
+    <!-- Updates -->
+    <string name="updates">Обновления</string>
+    <string name="update_check">Включить проверку обновлений</string>
+    <string name="update_check_desc">Раз в день проверять, вышла ли новая версия</string>
+    <string name="update_wifi_only">Проверять только по Wi-Fi</string>
+    <string name="update_wifi_only_desc">Не расходовать мобильный трафик</string>
+    <string name="update_check_now">Проверить сейчас</string>
+    <string name="update_available_title">Доступно обновление</string>
+    <string name="update_available_message">Версия %1$s доступна. Обновить приложение?</string>
+    <string name="update_install">Обновить</string>
+    <string name="update_later">Не сейчас</string>
+    <string name="update_skip">Пропустить версию</string>
+    <string name="update_no_update">Обновлений нет</string>
+    <string name="update_check_failed">Не удалось проверить обновления</string>
+    <string name="update_download_started">Скачивание началось</string>
+    <string name="update_install_permission">Разрешите установку APK в настройках системы</string>
+
     <!-- Common -->
     <string name="loading">Загрузка…</string>
     <string name="loading_week">Загрузка недели…</string>

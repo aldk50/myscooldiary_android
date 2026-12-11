@@ -111,6 +111,8 @@ class AppRepository(
     val state: StateFlow<AppState> = _state.asStateFlow()
     val networkOnline: StateFlow<Boolean> get() = networkMonitor.online
 
+    fun networkIsWifi(): Boolean = networkMonitor.isWifiConnected()
+
     private var api: ESchoolApi? = null
     private var timeActivities: List<TimeActivityDto> = emptyList()
     private var childClassLevels: Map<String, Int> = emptyMap()

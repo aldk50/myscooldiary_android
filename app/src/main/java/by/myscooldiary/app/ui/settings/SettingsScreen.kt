@@ -64,6 +64,11 @@ fun SettingsScreen(
             Toast.makeText(context, context.getString(resId), Toast.LENGTH_SHORT).show()
         }
     }
+    LaunchedEffect(Unit) {
+        viewModel.updateMessage.collect { resId ->
+            Toast.makeText(context, context.getString(resId), Toast.LENGTH_SHORT).show()
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -148,6 +153,30 @@ fun SettingsScreen(
                     checked = settings.autoLoginEnabled,
                     onCheckedChange = { viewModel.setAutoLoginEnabled(it) },
                 )
+            }
+
+            item {
+                SectionTitle(stringResource(R.string.updates))
+                SettingsToggle(
+                    title = stringResource(R.string.update_check),
+                    description = stringResource(R.string.update_check_desc),
+                    checked = settings.updateCheckEnabled,
+                    onCheckedChange = { viewModel.setUpdateCheckEnabled(it) },
+                )
+                if (settings.updateCheckEnabled) {
+                    SettingsToggle(
+                        title = stringResource(R.string.update_wifi_only),
+                        description = stringResource(R.string.update_wifi_only_desc),
+                        checked = settings.updateWifiOnly,
+                        onCheckedChange = { viewModel.setUpdateWifiOnly(it) },
+                    )
+                    Button(
+                        onClick = { viewModel.checkForUpdates(force = true) },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    ) {
+                        Text(stringResource(R.string.update_check_now))
+                    }
+                }
             }
 
             item {

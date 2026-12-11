@@ -43,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -54,6 +55,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.rememberDrawerState
 import by.myscooldiary.app.R
@@ -80,6 +82,7 @@ import kotlinx.coroutines.launch
 fun MyScoolDiaryApp(viewModel: AppViewModel) {
     val state by viewModel.state.collectAsState()
     val settings by viewModel.settingsState.collectAsState()
+    val updateInfo by viewModel.updateInfo.collectAsState()
 
     AppTheme(settings.themeMode, settings.accentId) {
         val lifecycleOwner = LocalLifecycleOwner.current
@@ -142,6 +145,31 @@ fun MyScoolDiaryApp(viewModel: AppViewModel) {
 
                 Phase.Ready -> MainContent(state, settings, viewModel)
             }
+        }
+
+        updateInfo?.let { info ->
+            AlertDialog(
+                onDismissRequest = { viewModel.updateLater() },
+                title = { Text(stringResource(R.string.update_available_title)) },
+                text = {
+                    Text(stringResource(R.string.update_available_message, info.tag))
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.updateInstall() }) {
+                        Text(stringResource(R.string.update_install))
+                    }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = { viewModel.updateLater() }) {
+                            Text(stringResource(R.string.update_later))
+                        }
+                        TextButton(onClick = { viewModel.updateSkip() }) {
+                            Text(stringResource(R.string.update_skip))
+                        }
+                    }
+                },
+            )
         }
     }
 }

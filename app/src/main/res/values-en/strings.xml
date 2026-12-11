@@ -11,6 +11,22 @@
     <string name="login_closing">Saving session…</string>
     <string name="session_expired">Session expired. Please sign in again.</string>
 
+    <string name="updates">Updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_check_desc">Once a day, check whether a new version is available</string>
+    <string name="update_wifi_only">Check only on Wi-Fi</string>
+    <string name="update_wifi_only_desc">Do not use mobile data</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">Version %1$s is available. Update the app?</string>
+    <string name="update_install">Update</string>
+    <string name="update_later">Not now</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_no_update">No updates available</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_download_started">Download started</string>
+    <string name="update_install_permission">Allow APK installation in system settings</string>
+
     <string name="loading">Loading…</string>
     <string name="loading_week">Loading week…</string>
     <string name="loading_grades">Loading grades…</string>

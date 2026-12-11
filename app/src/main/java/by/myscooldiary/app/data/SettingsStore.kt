@@ -11,6 +11,8 @@ data class AppSettings(
     val accentId: String = "green",
     val activeChildId: String? = null,
     val autoLoginEnabled: Boolean = true,
+    val updateCheckEnabled: Boolean = true,
+    val updateWifiOnly: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -21,6 +23,8 @@ class SettingsStore(context: Context) {
             accentId = prefs.getString(KEY_ACCENT, "green") ?: "green",
             activeChildId = prefs.getString(KEY_CHILD, null),
             autoLoginEnabled = prefs.getBoolean(KEY_AUTO_LOGIN, true),
+            updateCheckEnabled = prefs.getBoolean(KEY_UPDATE_CHECK, true),
+            updateWifiOnly = prefs.getBoolean(KEY_UPDATE_WIFI_ONLY, true),
         ),
     )
     val state: StateFlow<AppSettings> = _state.asStateFlow()
@@ -47,10 +51,22 @@ class SettingsStore(context: Context) {
         _state.update { it.copy(autoLoginEnabled = enabled) }
     }
 
+    fun setUpdateCheckEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_UPDATE_CHECK, enabled).apply()
+        _state.update { it.copy(updateCheckEnabled = enabled) }
+    }
+
+    fun setUpdateWifiOnly(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_UPDATE_WIFI_ONLY, enabled).apply()
+        _state.update { it.copy(updateWifiOnly = enabled) }
+    }
+
     private companion object {
         const val KEY_THEME = "app.themeMode"
         const val KEY_ACCENT = "app.accentId"
         const val KEY_CHILD = "myscooldiary.activeChildProfileId"
         const val KEY_AUTO_LOGIN = "myscooldiary.autoLoginEnabled"
+        const val KEY_UPDATE_CHECK = "myscooldiary.updateCheckEnabled"
+        const val KEY_UPDATE_WIFI_ONLY = "myscooldiary.updateWifiOnly"
     }
 }

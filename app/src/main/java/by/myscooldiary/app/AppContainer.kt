@@ -5,11 +5,14 @@ import androidx.room.Room
 import by.myscooldiary.app.data.CredentialStore
 import by.myscooldiary.app.data.SettingsStore
 import by.myscooldiary.app.data.TokenStore
+import by.myscooldiary.app.data.UpdateStore
 import by.myscooldiary.app.data.api.ESchoolApi
 import by.myscooldiary.app.data.cache.RoomCache
 import by.myscooldiary.app.data.db.AppDatabase
 import by.myscooldiary.app.data.repository.AppRepository
 import by.myscooldiary.app.util.NetworkMonitor
+import by.myscooldiary.app.util.UpdateChecker
+import by.myscooldiary.app.util.UpdateInstaller
 
 /** Manual dependency container — no DI framework, no third-party services. */
 class AppContainer(context: Context) {
@@ -18,6 +21,9 @@ class AppContainer(context: Context) {
     val tokenStore by lazy { TokenStore(appContext) }
     val settings by lazy { SettingsStore(appContext) }
     val credentialStore by lazy { CredentialStore(appContext) }
+    val updateStore by lazy { UpdateStore(appContext) }
+    val updateChecker by lazy { UpdateChecker() }
+    val updateInstaller by lazy { UpdateInstaller(appContext) }
     val repository by lazy {
         AppRepository(
             context = appContext,

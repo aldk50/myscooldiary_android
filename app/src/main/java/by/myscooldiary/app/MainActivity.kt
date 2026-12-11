@@ -36,7 +36,13 @@ class MainActivity : ComponentActivity() {
             val factory = object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    AppViewModel(container.repository, container.settings) as T
+                    AppViewModel(
+                        container.repository,
+                        container.settings,
+                        container.updateChecker,
+                        container.updateStore,
+                        container.updateInstaller,
+                    ) as T
             }
             val viewModel: AppViewModel = ViewModelProvider(this, factory)[AppViewModel::class.java]
             MyScoolDiaryApp(viewModel)
