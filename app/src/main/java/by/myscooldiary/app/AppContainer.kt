@@ -2,6 +2,7 @@ package by.myscooldiary.app
 
 import android.content.Context
 import androidx.room.Room
+import by.myscooldiary.app.data.CredentialStore
 import by.myscooldiary.app.data.SettingsStore
 import by.myscooldiary.app.data.TokenStore
 import by.myscooldiary.app.data.api.ESchoolApi
@@ -16,11 +17,13 @@ class AppContainer(context: Context) {
 
     val tokenStore by lazy { TokenStore(appContext) }
     val settings by lazy { SettingsStore(appContext) }
+    val credentialStore by lazy { CredentialStore(appContext) }
     val repository by lazy {
         AppRepository(
             context = appContext,
             tokenStore = tokenStore,
             settings = settings,
+            credentialStore = credentialStore,
             cache = RoomCache(Room.databaseBuilder(appContext, AppDatabase::class.java, "myscooldiary-cache.db").build().cachedEntries()),
             apiFactory = { ESchoolApi(tokenStore) },
             networkMonitor = NetworkMonitor(appContext),

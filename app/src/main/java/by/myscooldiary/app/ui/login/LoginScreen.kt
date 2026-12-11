@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,17 +40,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import by.myscooldiary.app.R
 import by.myscooldiary.app.data.AuthSession
+import by.myscooldiary.app.data.StoredCredentials
 import by.myscooldiary.app.util.SessionParser
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 
 @Composable
-fun LoginScreen(onLoggedIn: (AuthSession, String?) -> Unit) {
+fun LoginScreen(
+    onLoggedIn: (AuthSession, String?, StoredCredentials?) -> Unit,
+) {
     var showWeb by remember { mutableStateOf(false) }
 
     Column(
@@ -69,7 +73,7 @@ fun LoginScreen(onLoggedIn: (AuthSession, String?) -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.login_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -87,10 +91,11 @@ fun LoginScreen(onLoggedIn: (AuthSession, String?) -> Unit) {
 
     if (showWeb) {
         WebLoginDialog(
+            rememberCredentials = true,
             onDismiss = { showWeb = false },
-            onSuccess = { session, activeChildId ->
+            onSuccess = { session, activeChildId, credentials ->
                 showWeb = false
-                onLoggedIn(session, activeChildId)
+                onLoggedIn(session, activeChildId, credentials)
             },
         )
     }
@@ -100,14 +105,16 @@ fun LoginScreen(onLoggedIn: (AuthSession, String?) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WebLoginDialog(
+    rememberCredentials: Boolean,
     onDismiss: () -> Unit,
-    onSuccess: (AuthSession, String?) -> Unit,
+    onSuccess: (AuthSession, String?, StoredCredentials?) -> Unit,
 ) {
     val context = LocalContext.current
     val webView = remember { WebView(context) }
     var captured by remember { mutableStateOf(false) }
     var activeChildId by remember { mutableStateOf<String?>(null) }
     var session by remember { mutableStateOf<AuthSession?>(null) }
+    var capturedCredentials by remember { mutableStateOf<StoredCredentials?>(null) }
 
     DisposableEffect(webView) {
         webView.settings.javaScriptEnabled = true
@@ -142,12 +149,18 @@ private fun WebLoginDialog(
     androidx.compose.runtime.LaunchedEffect(webView) {
         while (isActive && session == null) {
             delay(500)
+            val credentials = runCatching { readCredentials(webView) }.getOrNull()
+            if (credentials != null) capturedCredentials = credentials
             val raw = runCatching { readSession(webView) }.getOrNull() ?: continue
             val parsed = SessionParser.parse(raw) ?: continue
             session = parsed.first
             activeChildId = parsed.second
             captured = true
-            onSuccess(parsed.first, parsed.second)
+            onSuccess(
+                parsed.first,
+                parsed.second,
+                if (rememberCredentials) capturedCredentials else null,
+            )
         }
     }
 
@@ -182,6 +195,54 @@ private fun WebLoginDialog(
     }
 }
 
+/**
+ * Reads the credentials the user typed into the website form. No selectors are
+ * hard-coded: it looks for a visible password field and the nearest text field
+ * in the same form. Returns null until both values are present.
+ */
+private suspend fun readCredentials(webView: WebView): StoredCredentials? = withTimeout(1_000L) {
+    kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+        val script = """
+            (function(){
+              try {
+                var sep = String.fromCharCode(1);
+                var inputs = Array.prototype.slice.call(document.querySelectorAll('input'));
+                var visible = function(e){
+                  var r = e.getBoundingClientRect();
+                  return r.width > 0 && r.height > 0 && !e.disabled;
+                };
+                var pw = inputs.filter(function(e){
+                  return ((e.type || '').toLowerCase() === 'password') && visible(e) && e.value;
+                })[0];
+                if (!pw) return '';
+                var form = pw.form || pw.closest('form') || document;
+                var texts = Array.prototype.slice.call(form.querySelectorAll('input')).filter(function(e){
+                  return visible(e) && (e.type || '').toLowerCase() !== 'password' &&
+                         e.value && e.value.trim();
+                });
+                var pattern = /login|user|email|phone|tel|username|логин|почта|телефон/i;
+                var field = texts.filter(function(e){
+                  return pattern.test(((e.name || '') + ' ' + (e.id || '') + ' ' +
+                    (e.placeholder || '') + ' ' + (e.type || '')).toLowerCase());
+                })[0] || texts[0];
+                if (!field || !field.value.trim() || pw.value.length < 4) return '';
+                return field.value.trim() + sep + pw.value;
+              } catch (e) { return ''; }
+            })()
+        """.trimIndent()
+        webView.evaluateJavascript(script) { value ->
+            if (cont.isActive) {
+                val raw = runCatching { Json.decodeFromString<String>(value ?: "\"\"") }.getOrNull()
+                val parts = raw?.split('\u0001', limit = 2)
+                val result = if (parts?.size == 2 && parts[0].isNotBlank() && parts[1].isNotBlank()) {
+                    StoredCredentials(parts[0], parts[1])
+                } else null
+                cont.resumeWith(Result.success(result))
+            }
+        }
+    }
+}
+
 private suspend fun readSession(webView: WebView): String? = withTimeout(1_000L) {
     kotlinx.coroutines.suspendCancellableCoroutine { cont ->
         val script = "(function(){try{return localStorage.getItem('e-school-auth-diary')||''}catch(e){return ''}})()"
@@ -192,4 +253,3 @@ private suspend fun readSession(webView: WebView): String? = withTimeout(1_000L)
         }
     }
 }
-

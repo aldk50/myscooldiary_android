@@ -1,6 +1,7 @@
 package by.myscooldiary.app.data.api.dto
 
 import by.myscooldiary.app.domain.MarkKind
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -28,9 +29,22 @@ fun JsonElement?.asStringList(): List<String>? = when (this) {
 
 @Serializable
 data class LoginResponseDto(
-    val authToken: String = "",
-    val refreshToken: String = "",
-)
+    @SerialName("authToken") val authToken: JsonElement? = null,
+    @SerialName("auth_token") val authTokenSnake: JsonElement? = null,
+    @SerialName("refreshToken") val refreshToken: JsonElement? = null,
+    @SerialName("refresh_token") val refreshTokenSnake: JsonElement? = null,
+    val token: JsonElement? = null,
+    @SerialName("accessToken") val accessToken: JsonElement? = null,
+    @SerialName("access_token") val accessTokenSnake: JsonElement? = null,
+) {
+    val resolvedAuthToken: String?
+        get() = listOf(authToken, authTokenSnake, accessToken, accessTokenSnake, token)
+            .firstNotNullOfOrNull { it.asFlexibleString() }
+
+    val resolvedRefreshToken: String?
+        get() = listOf(refreshToken, refreshTokenSnake)
+            .firstNotNullOfOrNull { it.asFlexibleString() }
+}
 
 @Serializable
 data class ChildDto(

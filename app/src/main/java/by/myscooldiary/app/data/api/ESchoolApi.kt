@@ -6,14 +6,16 @@ import by.myscooldiary.app.data.TokenStore
 import by.myscooldiary.app.data.api.dto.ClassesResponseDto
 import by.myscooldiary.app.data.api.dto.DiaryDayDto
 import by.myscooldiary.app.data.api.dto.FinalMarksDto
-import by.myscooldiary.app.data.api.dto.LoginResponseDto
 import kotlinx.serialization.json.JsonElement
 import by.myscooldiary.app.data.api.dto.MeDto
 import by.myscooldiary.app.data.api.dto.SchoolYearDto
 import by.myscooldiary.app.data.api.dto.SubjectDto
 import by.myscooldiary.app.data.api.dto.TimeActivityDto
 import by.myscooldiary.app.data.api.dto.WeekActivityDto
+import by.myscooldiary.app.util.SessionResponseParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -51,6 +53,12 @@ class ESchoolApi(
         namingStrategy = JsonNamingStrategy.Builtins.SnakeCase
     }
 
+    /** Session responses use explicit @SerialName variants, so no naming strategy. */
+    private val sessionJson = Json { ignoreUnknownKeys = true }
+
+    /** Serializes token rotation: parallel 401s must not all refresh at once. */
+    private val refreshMutex = Mutex()
+
     suspend fun loginParent(login: String, password: String): AuthSession {
         val body = json.encodeToString(
             ParentLoginRequest.serializer(),
@@ -63,7 +71,7 @@ class ESchoolApi(
 
     suspend fun refreshIfNeeded() {
         val current = tokenStore.load() ?: return
-        if (nowMillis() - current.issuedAt > 3_300_000L) {
+        if (nowMillis() - current.issuedAt > 2_700_000L) {
             try {
                 refresh()
             } catch (e: UnauthorizedException) {
@@ -122,29 +130,33 @@ class ESchoolApi(
         contentType: String? = null,
         retried: Boolean = false,
     ): T {
-        val token = tokenStore.load()?.authToken
-        val result = send(method, url(path, query), body, contentType, token)
+        val session = tokenStore.load()
+        val result = send(method, url(path, query), body, contentType, session?.authToken)
         if (result.code == 401) {
             if (retried) throw UnauthorizedException()
-            refresh()
+            // Another parallel request may have rotated the token already.
+            // refresh() is a no-op in that case and just returns the new pair.
+            refresh(session?.refreshToken)
             return authorized(path, serializer, method, query, body, contentType, retried = true)
         }
         requireSuccess(result)
         return json.decodeFromString(serializer, result.body)
     }
 
-    private suspend fun refresh(): AuthSession {
-        val current = tokenStore.load() ?: throw UnauthorizedException()
-        val result = send("PUT", url("auth/refresh"), current.refreshToken, "text/plain", null)
-        if (result.code == 401) throw UnauthorizedException()
-        requireSuccess(result)
-        return parseSession(result.body).also { tokenStore.save(it) }
-    }
+    private suspend fun refresh(usedRefreshToken: String? = null): AuthSession =
+        refreshMutex.withLock {
+            val current = tokenStore.load() ?: throw UnauthorizedException()
+            if (usedRefreshToken != null && current.refreshToken != usedRefreshToken) {
+                return@withLock current
+            }
+            val result = send("PUT", url("auth/refresh"), current.refreshToken, "text/plain", null)
+            if (result.code == 401) throw UnauthorizedException()
+            requireSuccess(result)
+            parseSession(result.body).also { tokenStore.save(it) }
+        }
 
-    private fun parseSession(body: String): AuthSession {
-        val dto = json.decodeFromString(LoginResponseDto.serializer(), body)
-        return AuthSession(dto.authToken.trim(), dto.refreshToken.trim(), nowMillis())
-    }
+    private fun parseSession(body: String): AuthSession =
+        SessionResponseParser.parse(body, sessionJson, tokenStore.load(), nowMillis())
 
     private fun requireSuccess(result: HttpResult) {
         if (result.code !in 200..299) throw ApiException(result.code, "HTTP ${result.code}")

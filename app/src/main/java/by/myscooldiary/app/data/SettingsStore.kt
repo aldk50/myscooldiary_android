@@ -10,6 +10,7 @@ data class AppSettings(
     val themeMode: String = "dark",
     val accentId: String = "green",
     val activeChildId: String? = null,
+    val autoLoginEnabled: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -19,6 +20,7 @@ class SettingsStore(context: Context) {
             themeMode = prefs.getString(KEY_THEME, "dark") ?: "dark",
             accentId = prefs.getString(KEY_ACCENT, "green") ?: "green",
             activeChildId = prefs.getString(KEY_CHILD, null),
+            autoLoginEnabled = prefs.getBoolean(KEY_AUTO_LOGIN, true),
         ),
     )
     val state: StateFlow<AppSettings> = _state.asStateFlow()
@@ -40,17 +42,15 @@ class SettingsStore(context: Context) {
 
     fun clearActiveChild() = setActiveChild(null)
 
-    /** Once per app version, reset the default pupil to the youngest class. */
-    fun shouldResetDefaultChild(version: String): Boolean {
-        if (prefs.getString(KEY_CHILD_VERSION, null) == version) return false
-        prefs.edit().putString(KEY_CHILD_VERSION, version).apply()
-        return true
+    fun setAutoLoginEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_LOGIN, enabled).apply()
+        _state.update { it.copy(autoLoginEnabled = enabled) }
     }
 
     private companion object {
         const val KEY_THEME = "app.themeMode"
         const val KEY_ACCENT = "app.accentId"
         const val KEY_CHILD = "myscooldiary.activeChildProfileId"
-        const val KEY_CHILD_VERSION = "myscooldiary.activeChildDefaultVersion"
+        const val KEY_AUTO_LOGIN = "myscooldiary.autoLoginEnabled"
     }
 }

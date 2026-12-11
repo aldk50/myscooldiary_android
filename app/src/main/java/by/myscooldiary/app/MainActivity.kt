@@ -19,6 +19,7 @@ import by.myscooldiary.app.ui.MyScoolDiaryApp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val container = (applicationContext as MyScoolDiaryApplication).container
         setContent {
             val context = LocalContext.current
             var lastBackPress by remember { mutableLongStateOf(0L) }
@@ -32,7 +33,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val container = (applicationContext as MyScoolDiaryApplication).container
             val factory = object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =

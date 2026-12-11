@@ -10,6 +10,13 @@
     <string name="login_web_title">Вход</string>
     <string name="cancel">Отмена</string>
     <string name="login_closing">Сохраняем сессию…</string>
+    <string name="login_by_password">Войти по паролю</string>
+    <string name="login_by_web">Войти через сайт</string>
+    <string name="login_username">Логин</string>
+    <string name="login_password">Пароль</string>
+    <string name="remember_me">Запомнить меня</string>
+    <string name="login_failed">Не удалось войти. Проверьте логин и пароль.</string>
+    <string name="session_expired">Сессия истекла. Войдите снова.</string>
 
     <!-- Common -->
     <string name="loading">Загрузка…</string>
@@ -37,6 +44,7 @@
     <string name="cached_banner">Показаны данные на %1$s</string>
     <string name="cached_banner_no_date">Показаны сохранённые данные</string>
     <string name="no_connection">Нет соединения с интернетом</string>
+    <string name="waiting_for_network">Нет соединения. После подключения вход будет выполнен автоматически.</string>
     <string name="connection_restored">Соединение с интернетом восстановлено</string>
 
     <!-- Tabs -->
@@ -98,7 +106,10 @@
     <string name="child">Ребёнок</string>
     <string name="account">Аккаунт</string>
     <string name="user">Пользователь</string>
+    <string name="auto_login">Автоматический вход</string>
+    <string name="auto_login_desc">Входить без ввода пароля после истечения сессии</string>
+    <string name="credentials_missing">Сначала войдите с сохранением пароля</string>
     <string name="about">О приложении</string>
     <string name="version">Версия</string>
-    <string name="disclaimer">Приложение не собирает телеметрию, не отправляет данные на сторонние серверы и не хранит пароли: вход выполняется во встроенном браузере сайта дневника.</string>
+    <string name="disclaimer">Приложение не собирает телеметрию и не отправляет данные на сторонние серверы. Для автоматического входа логин и пароль сохраняются в зашифрованном виде. Ключ шифрования хранится в Android Keystore и зависит от ID устройства (ANDROID_ID и fingerprint сборки), поэтому данные не расшифруются на другом устройстве.</string>
 </resources>

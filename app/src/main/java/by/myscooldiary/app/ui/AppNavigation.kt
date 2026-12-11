@@ -91,13 +91,31 @@ fun MyScoolDiaryApp(viewModel: AppViewModel) {
             onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
         }
         LaunchedEffect(Unit) { viewModel.bootstrap() }
+        // Watch connectivity at app level so auto sign-in also resumes when
+        // the user is on the login/waiting screen, not only in MainContent.
+        LaunchedEffect(Unit) {
+            var previous: Boolean? = null
+            viewModel.networkOnline.collect { online ->
+                val wasKnown = previous != null
+                previous = online
+                if (!wasKnown) {
+                    if (!online) viewModel.connectionLost()
+                } else {
+                    if (online) viewModel.connectionRestored() else viewModel.connectionLost()
+                }
+            }
+        }
 
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (val phase = state.phase) {
-                Phase.LoggedOut -> LoginScreen { session, activeChildId ->
-                    if (activeChildId != null) viewModel.setActiveChild(activeChildId)
-                    viewModel.login(session)
-                }
+                Phase.LoggedOut -> LoginScreen(
+                    onLoggedIn = { session, activeChildId, credentials ->
+                        if (activeChildId != null && settings.activeChildId == null) {
+                            viewModel.setActiveChild(activeChildId)
+                        }
+                        viewModel.loginFromWeb(session, credentials)
+                    },
+                )
 
                 Phase.Loading -> LoadingState(
                     text = stringResource(R.string.loading),
@@ -108,6 +126,15 @@ fun MyScoolDiaryApp(viewModel: AppViewModel) {
                     iconPainter = painterResource(R.drawable.ic_app_wifi_off),
                     title = stringResource(R.string.no_data),
                     description = phase.message,
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = { viewModel.bootstrap() },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                Phase.WaitingForNetwork -> EmptyState(
+                    iconPainter = painterResource(R.drawable.ic_app_wifi_off),
+                    title = stringResource(R.string.no_connection),
+                    description = stringResource(R.string.waiting_for_network),
                     actionLabel = stringResource(R.string.retry),
                     onAction = { viewModel.bootstrap() },
                     modifier = Modifier.fillMaxSize(),
@@ -190,10 +217,8 @@ private fun MainContent(
             if (!wasKnown) {
                 if (online) return@collect
                 banner = transitions.initial(online)
-                viewModel.connectionLost()
             } else {
                 banner = transitions.changed(online)
-                if (online) viewModel.connectionRestored() else viewModel.connectionLost()
             }
         }
     }

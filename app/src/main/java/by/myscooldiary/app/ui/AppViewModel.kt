@@ -2,10 +2,16 @@ package by.myscooldiary.app.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import by.myscooldiary.app.R
 import by.myscooldiary.app.data.AuthSession
 import by.myscooldiary.app.data.SettingsStore
+import by.myscooldiary.app.data.StoredCredentials
 import by.myscooldiary.app.data.api.dto.ChildDto
 import by.myscooldiary.app.data.repository.AppRepository
+import by.myscooldiary.app.data.repository.Phase
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 class AppViewModel(
@@ -15,6 +21,9 @@ class AppViewModel(
     val state = repository.state
     val settingsState = settings.state
     val networkOnline = repository.networkOnline
+
+    private val _toggleError = MutableSharedFlow<Int>()
+    val toggleError: SharedFlow<Int> = _toggleError.asSharedFlow()
 
     fun bootstrap() = viewModelScope.launch {
         repository.bootstrap()
@@ -30,6 +39,51 @@ class AppViewModel(
         repository.login(session)
         repository.loadGrades()
         warmOtherChildrenCache()
+    }
+
+    /** WebView login: optionally keep the credentials typed on the site. */
+    fun loginFromWeb(session: AuthSession, credentials: StoredCredentials?) =
+        viewModelScope.launch {
+            if (credentials != null) repository.saveWebCredentials(credentials)
+            repository.login(session)
+            repository.loadGrades()
+            warmOtherChildrenCache()
+        }
+
+    fun loginWithCredentials(
+        login: String,
+        password: String,
+        remember: Boolean,
+        onError: () -> Unit,
+    ) = viewModelScope.launch {
+        try {
+            repository.loginWithCredentials(login, password, remember)
+            repository.loadGrades()
+            warmOtherChildrenCache()
+        } catch (e: Exception) {
+            onError()
+        }
+    }
+
+    fun loginWithStoredCredentials(onError: () -> Unit) =
+        viewModelScope.launch {
+            val ok = runCatching { repository.loginWithStoredCredentials() }.getOrDefault(false)
+            if (!ok) {
+                onError()
+                return@launch
+            }
+            repository.loadGrades()
+            warmOtherChildrenCache()
+        }
+
+    fun clearLoginMessage() = repository.clearLoginMessage()
+
+    fun setAutoLoginEnabled(enabled: Boolean) = viewModelScope.launch {
+        if (enabled && !repository.credentialsAvailable.value) {
+            _toggleError.emit(R.string.credentials_missing)
+            return@launch
+        }
+        repository.setAutoLoginEnabled(enabled)
     }
 
     fun refresh(force: Boolean = false) = viewModelScope.launch {
@@ -67,7 +121,11 @@ class AppViewModel(
 
     fun connectionRestored() {
         repository.onConnectionRestored()
-        refresh(force = true)
+        if (state.value.phase is Phase.WaitingForNetwork) {
+            bootstrap()
+        } else {
+            refresh(force = true)
+        }
     }
 
     fun subjectTitle(key: String): String = repository.subjectTitle(key)

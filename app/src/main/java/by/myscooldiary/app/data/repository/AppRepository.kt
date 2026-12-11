@@ -1,11 +1,13 @@
 package by.myscooldiary.app.data.repository
 
 import android.content.Context
-import by.myscooldiary.app.BuildConfig
 import by.myscooldiary.app.R
 import by.myscooldiary.app.data.AuthSession
+import by.myscooldiary.app.data.CredentialStore
 import by.myscooldiary.app.data.SettingsStore
+import by.myscooldiary.app.data.StoredCredentials
 import by.myscooldiary.app.data.TokenStore
+import by.myscooldiary.app.data.api.ApiException
 import by.myscooldiary.app.data.api.ESchoolApi
 import by.myscooldiary.app.data.api.UnauthorizedException
 import by.myscooldiary.app.data.api.dto.BellEntry
@@ -48,7 +50,17 @@ sealed interface Phase {
     data object LoggedOut : Phase
     data object Loading : Phase
     data object Ready : Phase
+    /** Auto sign-in is enabled but there is no connection to complete it. */
+    data object WaitingForNetwork : Phase
     data class Failed(val message: String) : Phase
+}
+
+private sealed interface CredentialLoginResult {
+    data class Success(val session: AuthSession) : CredentialLoginResult
+    data object Offline : CredentialLoginResult
+    data object Unavailable : CredentialLoginResult
+    data object Failed : CredentialLoginResult
+    data object NetworkError : CredentialLoginResult
 }
 
 data class AppState(
@@ -78,6 +90,7 @@ data class AppState(
     val subjectMarks: Map<String, List<DatedMark>> = emptyMap(),
     val cacheUpdatedAt: Long? = null,
     val isShowingCachedData: Boolean = false,
+    val loginMessage: String? = null,
 )
 
 /**
@@ -88,6 +101,7 @@ class AppRepository(
     private val context: Context,
     private val tokenStore: TokenStore,
     private val settings: SettingsStore,
+    private val credentialStore: CredentialStore,
     private val cache: RoomCache,
     private val apiFactory: () -> ESchoolApi,
     private val networkMonitor: NetworkMonitor,
@@ -111,35 +125,89 @@ class AppRepository(
     private var preloadGeneration = 0L
     /** Serializes startup bootstrap with an explicit login. */
     private val authMutex = Mutex()
+    /** Background sync must never clear a session the user still expects. */
+    private var allowSessionInvalidation = true
+    private var lastCredentialLoginAttemptAt = 0L
+    private val _credentialsAvailable = MutableStateFlow(credentialStore.hasCredentials())
+    val credentialsAvailable: StateFlow<Boolean> = _credentialsAvailable.asStateFlow()
+    /**
+     * Non-null while other children are being preloaded. All reads and writes
+     * inside the loading code go to this virtual state, so the visible screen
+     * never switches to another pupil and back.
+     */
+    private var preloadState: AppState? = null
 
     companion object {
+        private const val CREDENTIAL_LOGIN_THROTTLE_MS = 60_000L
         /** Silent refreshes (on resume / worker) are throttled; manual ones are not. */
         private const val REFRESH_THROTTLE_MS = 30_000L
     }
 
     // ------------------------------------------------------------------ session
 
-    suspend fun bootstrap() = authMutex.withLock { bootstrapLocked() }
+    suspend fun bootstrap() = bootstrap(allowLogout = true, interactive = true)
 
-    private suspend fun bootstrapLocked() {
+    suspend fun bootstrap(allowLogout: Boolean, interactive: Boolean = true) =
+        authMutex.withLock { bootstrapLocked(allowLogout, interactive) }
+
+    private suspend fun bootstrapLocked(allowLogout: Boolean, interactive: Boolean) {
         update { copy(phase = Phase.Loading) }
         resetData()
 
-        val stored = tokenStore.load()
-        if (stored == null) {
-            update { copy(phase = Phase.LoggedOut) }
-            return
+        val client = apiFactory().also { api = it }
+        val stored = tokenStore.load() ?: run {
+            when (val result = if (interactive) {
+                tryCredentialLoginLocked(client)
+            } else {
+                CredentialLoginResult.Unavailable
+            }) {
+                is CredentialLoginResult.Success -> result.session
+                CredentialLoginResult.Offline, CredentialLoginResult.NetworkError -> {
+                    if (allowLogout) {
+                        if (settings.state.value.autoLoginEnabled) {
+                            update { copy(phase = Phase.WaitingForNetwork) }
+                        } else {
+                            update { copy(phase = Phase.LoggedOut, loginMessage = null) }
+                        }
+                    }
+                    return
+                }
+                else -> {
+                    if (allowLogout) update { copy(phase = Phase.LoggedOut, loginMessage = null) }
+                    return
+                }
+            }
         }
 
-        val client = apiFactory().also { api = it }
         // Offline: never invalidate an expired token — the cached diary must
         // remain open until a real 401 arrives from the server.
         if (networkMonitor.isOnline()) {
             try {
                 client.refreshIfNeeded()
             } catch (e: UnauthorizedException) {
-                invalidateSession()
-                return
+                when (val result = if (interactive) {
+                    tryCredentialLoginLocked(client)
+                } else {
+                    CredentialLoginResult.Unavailable
+                }) {
+                    is CredentialLoginResult.Success -> Unit
+                    CredentialLoginResult.Offline,
+                    CredentialLoginResult.NetworkError,
+                    CredentialLoginResult.Unavailable -> {
+                        if (allowLogout) {
+                            if (settings.state.value.autoLoginEnabled && credentialStore.hasCredentials()) {
+                                update { copy(phase = Phase.WaitingForNetwork) }
+                            } else {
+                                invalidateSession()
+                            }
+                        }
+                        return
+                    }
+                    CredentialLoginResult.Failed -> {
+                        invalidateSession()
+                        return
+                    }
+                }
             } catch (e: Exception) {
                 // Transient refresh failures must not block startup.
             }
@@ -164,7 +232,7 @@ class AppRepository(
         }
         apply(me)
 
-        if (_state.value.schoolId == null || _state.value.studentId == null) {
+        if (currentState().schoolId == null || currentState().studentId == null) {
             update { copy(phase = Phase.Failed(context.getString(R.string.student_unknown))) }
             return
         }
@@ -179,44 +247,131 @@ class AppRepository(
         tokenStore.save(session)
         cache.clear()
         resetData()
-        bootstrapLocked()
+        bootstrapLocked(allowLogout = true, interactive = true)
+    }
+
+    /** Keep credentials captured from the website login form (encrypted). */
+    suspend fun saveWebCredentials(credentials: StoredCredentials) {
+        credentialStore.save(credentials.login, credentials.password)
+        settings.setAutoLoginEnabled(true)
+        refreshCredentialsAvailability()
+    }
+
+    /** Sign in using login/password entered in the app (parent account). */
+    suspend fun loginWithCredentials(login: String, password: String, remember: Boolean) {
+        val client = apiFactory().also { api = it }
+        val session = client.loginParent(login, password)
+        if (remember) {
+            credentialStore.save(login, password)
+            settings.setAutoLoginEnabled(true)
+            refreshCredentialsAvailability()
+        }
+        login(session)
+    }
+
+    /** Sign in from the login screen using the stored credentials. */
+    suspend fun loginWithStoredCredentials(): Boolean {
+        if (!networkMonitor.isOnline() || !credentialStore.hasCredentials()) return false
+        if (nowMillis() - lastCredentialLoginAttemptAt < CREDENTIAL_LOGIN_THROTTLE_MS) return false
+        lastCredentialLoginAttemptAt = nowMillis()
+
+        val creds = credentialStore.load() ?: return false
+        val client = api ?: apiFactory().also { api = it }
+        val session = runCatching { client.loginParent(creds.login, creds.password) }.getOrNull()
+            ?: return false
+        login(session)
+        return true
+    }
+
+    suspend fun setAutoLoginEnabled(enabled: Boolean): Boolean {
+        if (enabled && !credentialStore.hasCredentials()) return false
+        settings.setAutoLoginEnabled(enabled)
+        refreshCredentialsAvailability()
+        return true
+    }
+
+    fun refreshCredentialsAvailability() {
+        _credentialsAvailable.value = credentialStore.hasCredentials()
+    }
+
+    fun clearLoginMessage() = update { copy(loginMessage = null) }
+
+    /** Only called from inside [authMutex], so it never re-enters login(). */
+    private suspend fun tryCredentialLoginLocked(client: ESchoolApi): CredentialLoginResult {
+        if (!networkMonitor.isOnline()) return CredentialLoginResult.Offline
+        if (!settings.state.value.autoLoginEnabled) return CredentialLoginResult.Unavailable
+        if (nowMillis() - lastCredentialLoginAttemptAt < CREDENTIAL_LOGIN_THROTTLE_MS) {
+            return CredentialLoginResult.Unavailable
+        }
+        lastCredentialLoginAttemptAt = nowMillis()
+
+        val creds = credentialStore.load() ?: return CredentialLoginResult.Unavailable
+        return try {
+            CredentialLoginResult.Success(client.loginParent(creds.login, creds.password))
+        } catch (e: UnauthorizedException) {
+            CredentialLoginResult.Failed
+        } catch (e: ApiException) {
+            if (e.code == 401 || e.code == 403) CredentialLoginResult.Failed
+            else CredentialLoginResult.NetworkError
+        } catch (e: Exception) {
+            // Timeouts, DNS, socket errors: keep the session and retry later.
+            CredentialLoginResult.NetworkError
+        }
     }
 
     suspend fun logout() = authMutex.withLock {
+        preloadGeneration += 1
+        preloadState = null
         tokenStore.clear()
         cache.clear()
+        credentialStore.clear()
         settings.clearActiveChild()
+        settings.setAutoLoginEnabled(false)
         runCatching {
             android.webkit.CookieManager.getInstance().removeAllCookies(null)
             android.webkit.WebStorage.getInstance().deleteAllData()
         }
         resetData()
-        update { copy(phase = Phase.LoggedOut) }
+        refreshCredentialsAvailability()
+        update { copy(phase = Phase.LoggedOut, loginMessage = null) }
     }
 
     /** Entry point for WorkManager: warms the cache without disturbing the UI. */
     suspend fun syncInBackground() {
-        if (tokenStore.load() == null) return
-        if (_state.value.phase is Phase.Ready) refresh(force = true) else bootstrap()
-        if (!networkMonitor.isOnline()) return
-        if (_state.value.phase is Phase.Ready) cacheAllChildren()
+        if (tokenStore.load() == null && !credentialStore.hasCredentials()) return
+        val previous = allowSessionInvalidation
+        allowSessionInvalidation = false
+        try {
+            if (currentState().phase is Phase.Ready) {
+                refresh(force = true, allowLogout = false)
+            } else {
+                bootstrap(allowLogout = false, interactive = false)
+            }
+            if (!networkMonitor.isOnline()) return
+            if (currentState().phase is Phase.Ready) cacheAllChildren()
+        } finally {
+            allowSessionInvalidation = previous
+        }
     }
 
     /** Show the cached-data banner as soon as the connection drops. */
     suspend fun onConnectionLost() {
-        if (_state.value.phase !is Phase.Ready) return
-        val updatedAt = cache.latestUpdatedAt() ?: _state.value.cacheUpdatedAt
+        if (preloadState != null) return
+        if (currentState().phase !is Phase.Ready) return
+        val updatedAt = cache.latestUpdatedAt() ?: currentState().cacheUpdatedAt
         update { copy(isShowingCachedData = true, cacheUpdatedAt = updatedAt) }
     }
 
     /** Hide it as soon as the connection is back; fresh data will follow. */
     fun onConnectionRestored() {
+        if (preloadState != null) return
         update { copy(isShowingCachedData = false, cacheUpdatedAt = null) }
     }
 
     /** Returns true when network work actually happened (used to skip grade reload). */
-    suspend fun refresh(force: Boolean = false): Boolean {
-        val current = _state.value
+    suspend fun refresh(force: Boolean = false, allowLogout: Boolean = true): Boolean {
+        if (preloadState != null) return false
+        val current = currentState()
         if (current.phase !is Phase.Ready || isRefreshing) return false
         if (!force && nowMillis() - lastNetworkRefreshAt < REFRESH_THROTTLE_MS) return false
         lastNetworkRefreshAt = nowMillis()
@@ -228,8 +383,22 @@ class AppRepository(
                 try {
                     client.refreshIfNeeded()
                 } catch (e: UnauthorizedException) {
-                    invalidateSession()
-                    return false
+                    if (!allowLogout) return false
+                    when (tryCredentialLoginLocked(client)) {
+                        is CredentialLoginResult.Success -> Unit
+                        CredentialLoginResult.Offline -> {
+                            update { copy(phase = Phase.WaitingForNetwork) }
+                            return false
+                        }
+                        CredentialLoginResult.NetworkError, CredentialLoginResult.Unavailable -> {
+                            // Transient: keep the current screen and token, retry later.
+                            return false
+                        }
+                        CredentialLoginResult.Failed -> {
+                            invalidateSession()
+                            return false
+                        }
+                    }
                 } catch (e: Exception) {
                     // Ignore transient errors, keep using the current token.
                 }
@@ -248,17 +417,18 @@ class AppRepository(
     // ------------------------------------------------------------------- diary
 
     suspend fun loadWeek(weekUuid: String) {
-        val current = _state.value
+        if (preloadState != null) return
+        val current = currentState()
         if (weekUuid == current.currentWeekUuid && current.weekDays.isNotEmpty()) return
         val token = beginWeekLoad()
         update { copy(currentWeekUuid = weekUuid, weekDays = emptyList()) }
         try {
-            if (_state.value.classUuid == null) {
-                val week = _state.value.weeks.firstOrNull { it.id == weekUuid }
+            if (currentState().classUuid == null) {
+                val week = currentState().weeks.firstOrNull { it.id == weekUuid }
                 loadClass(week, cacheKey("classes-$weekUuid", includeClass = false))
             }
             val days = fetchDays(weekUuid)
-            val state = _state.value
+            val state = currentState()
             if (token == weekLoadToken && weekUuid == state.currentWeekUuid && !isLoggedOut()) {
                 update { copy(weekDays = days.orEmpty()) }
             }
@@ -269,8 +439,8 @@ class AppRepository(
 
     private suspend fun loadClass(week: WeekActivityDto?, key: String) {
         val client = api ?: return
-        val school = _state.value.schoolId ?: return
-        val student = _state.value.studentId ?: return
+        val school = currentState().schoolId ?: return
+        val student = currentState().studentId ?: return
         val range = classRequestRange(week)
         val response = fetch(key) { client.classes(school, student, range.first, range.second) }
         val today = DateParser.apiDate(nowMillis())
@@ -299,8 +469,8 @@ class AppRepository(
 
     private suspend fun loadStudentScopedData(keepWeekDaysOnFailure: Boolean) {
         val client = api ?: return
-        val school = _state.value.schoolId ?: return
-        val student = _state.value.studentId ?: return
+        val school = currentState().schoolId ?: return
+        val student = currentState().studentId ?: return
 
         // Weeks and the quarter calendar do not depend on each other.
         var activities: List<TimeActivityDto>? = null
@@ -321,7 +491,7 @@ class AppRepository(
         if (weeks != null) update { copy(weeks = weeks) }
         if (isLoggedOut()) return
 
-        val picked = pickCurrentWeek(_state.value.weeks)
+        val picked = pickCurrentWeek(currentState().weeks)
         val actual = picked?.id?.takeIf { it.isNotEmpty() }
         update { copy(currentWeekUuid = actual, actualWeekUuid = actual) }
 
@@ -330,12 +500,12 @@ class AppRepository(
             // Always resolve the class here: its `level` is needed to select
             // the right bell schedule, even when a class UUID is already known.
             val today = DateParser.apiDate(nowMillis())
-            val key = cacheKey("classes-${_state.value.currentWeekUuid ?: today}", includeClass = false)
+            val key = cacheKey("classes-${currentState().currentWeekUuid ?: today}", includeClass = false)
             loadClass(picked, key)
-            val weekUuid = _state.value.currentWeekUuid
+            val weekUuid = currentState().currentWeekUuid
             if (weekUuid != null) {
                 val days = fetchDays(weekUuid)
-                if (token == weekLoadToken && weekUuid == _state.value.currentWeekUuid) {
+                if (token == weekLoadToken && weekUuid == currentState().currentWeekUuid) {
                     if (days != null) update { copy(weekDays = days) }
                     else if (!keepWeekDaysOnFailure) update { copy(weekDays = emptyList()) }
                 }
@@ -347,7 +517,7 @@ class AppRepository(
 
     private suspend fun fetchDays(weekUuid: String): List<DiaryDayDto>? {
         val client = api ?: return null
-        val state = _state.value
+        val state = currentState()
         val school = state.schoolId ?: return null
         val clazz = state.classUuid ?: return null
         val student = state.studentId ?: return null
@@ -365,10 +535,11 @@ class AppRepository(
     }
 
     suspend fun selectChild(child: ChildDto) {
+        if (preloadState != null) return
         val profileId = child.id
-        if (profileId.isNullOrEmpty() || _state.value.activeChild?.id == profileId) return
+        if (profileId.isNullOrEmpty() || currentState().activeChild?.id == profileId) return
         preloadGeneration += 1
-        val previousSchoolId = _state.value.schoolId
+        val previousSchoolId = currentState().schoolId
 
         update {
             copy(
@@ -408,8 +579,8 @@ class AppRepository(
     suspend fun loadGrades() {
         if (gradesRunning) return
         val client = api ?: return
-        val school = _state.value.schoolId ?: return
-        val student = _state.value.studentId ?: return
+        val school = currentState().schoolId ?: return
+        val student = currentState().studentId ?: return
 
         // Offline the three cached diary weeks cannot produce a correct
         // quarter average. Reuse the summary computed during the last online
@@ -441,14 +612,14 @@ class AppRepository(
             }
             if (isLoggedOut()) return
 
-            val clazz = _state.value.classUuid ?: return
+            val clazz = currentState().classUuid ?: return
             val range = resolveCurrentQuarter()
-            val currentWeekUuid = _state.value.currentWeekUuid
+            val currentWeekUuid = currentState().currentWeekUuid
 
             // The current-quarter average needs every mark in that quarter,
             // not just the three weeks kept for the diary. Load all elapsed
             // weeks that overlap the quarter, then trim the cache back down.
-            val sortedWeeks = _state.value.weeks.sortedBy {
+            val sortedWeeks = currentState().weeks.sortedBy {
                 DateParser.parse(it.startTs.asFlexibleString()) ?: Long.MAX_VALUE
             }
             val today = nowMillis()
@@ -458,7 +629,7 @@ class AppRepository(
                 start <= today && (range == null || end >= range.start)
             }
             if (weeksToLoad.isEmpty() && currentWeekUuid != null) {
-                weeksToLoad = listOfNotNull(_state.value.weeks.firstOrNull { it.id == currentWeekUuid })
+                weeksToLoad = listOfNotNull(currentState().weeks.firstOrNull { it.id == currentWeekUuid })
             }
 
             // Subjects, finals and lessons for every week are independent.
@@ -475,8 +646,8 @@ class AppRepository(
                 val daysDeferred = weeksToLoad.map { week ->
                     async<List<DiaryDayDto>?> {
                         if (week.id.isEmpty()) null
-                        else if (week.id == currentWeekUuid && _state.value.weekDays.isNotEmpty()) {
-                            _state.value.weekDays
+                        else if (week.id == currentWeekUuid && currentState().weekDays.isNotEmpty()) {
+                            currentState().weekDays
                         } else {
                             fetchDays(week.id)
                         }
@@ -498,15 +669,15 @@ class AppRepository(
                 val fallback = DateParser.parse(week.startTs.asFlexibleString()) ?: nowMillis()
                 collect(marks, days, fallback)
             }
-            if (!includedCurrentWeek && _state.value.weekDays.isNotEmpty()) {
-                collect(marks, _state.value.weekDays, nowMillis())
+            if (!includedCurrentWeek && currentState().weekDays.isNotEmpty()) {
+                collect(marks, currentState().weekDays, nowMillis())
             }
             if (generation != gradesGeneration) return
             rebuildSummary(marks, loadedFinals, range)
             // Persist only a complete online calculation. A partial fetch that
             // fell back to cached weeks would poison the offline summary.
             if (networkMonitor.isOnline() && fallbacksBefore == cacheFallbackCount) {
-                val summary = _state.value.summarySubjectIds.zip(_state.value.summary)
+                val summary = currentState().summarySubjectIds.zip(currentState().summary)
                 runCatching {
                     cache.save(cacheKey("grade-summary"), summary.toCache(), nowMillis())
                 }
@@ -523,66 +694,49 @@ class AppRepository(
     }
 
     /**
-     * Warm the cache for every pupil, not just the selected one. The active
-     * state is restored afterwards, so the UI keeps showing the chosen child.
+     * Warm the cache for every pupil without touching the visible state.
+     * Loading code reads/writes [preloadState] instead of the UI state, so the
+     * diary screen never flickers through the other children.
      */
     suspend fun cacheAllChildren() {
-        val snapshot = _state.value
+        val snapshot = currentState()
         if (snapshot.phase !is Phase.Ready || snapshot.children.size <= 1) return
         val generation = ++preloadGeneration
         for (child in snapshot.children) {
             if (preloadGeneration != generation || isLoggedOut()) return
             if (child.id == snapshot.studentId) continue
-            update {
-                copy(
-                    schoolId = child.schoolId.asFlexibleString() ?: snapshot.schoolId,
-                    studentId = child.id,
-                    classUuid = child.classUuid.asFlexibleString(),
-                    className = null,
-                    classNumber = null,
-                    activeChild = child,
-                    weeks = emptyList(),
-                    weekDays = emptyList(),
-                    currentWeekUuid = null,
-                    actualWeekUuid = null,
-                    subjects = emptyList(),
-                    summary = emptyList(),
-                    summarySubjectIds = emptyList(),
-                    cacheUpdatedAt = null,
-                    isShowingCachedData = false,
-                )
-            }
-            loadStudentScopedData(keepWeekDaysOnFailure = true)
-            if (preloadGeneration != generation || isLoggedOut()) return
-            loadGrades()
-        }
-        if (preloadGeneration != generation || isLoggedOut()) return
-        update {
-            copy(
-                schoolId = snapshot.schoolId,
-                studentId = snapshot.studentId,
-                classUuid = snapshot.classUuid,
-                className = snapshot.className,
-                classNumber = snapshot.classNumber,
-                activeChild = snapshot.activeChild,
-                weeks = snapshot.weeks,
-                weekDays = snapshot.weekDays,
-                currentWeekUuid = snapshot.currentWeekUuid,
-                actualWeekUuid = snapshot.actualWeekUuid,
-                subjects = snapshot.subjects,
-                summary = snapshot.summary,
-                summarySubjectIds = snapshot.summarySubjectIds,
-                cacheUpdatedAt = snapshot.cacheUpdatedAt,
-                isShowingCachedData = snapshot.isShowingCachedData,
+            preloadState = snapshot.copy(
+                schoolId = child.schoolId.asFlexibleString() ?: snapshot.schoolId,
+                studentId = child.id,
+                classUuid = child.classUuid.asFlexibleString(),
+                className = null,
+                classNumber = null,
+                activeChild = child,
+                weeks = emptyList(),
+                weekDays = emptyList(),
+                currentWeekUuid = null,
+                actualWeekUuid = null,
+                subjects = emptyList(),
+                summary = emptyList(),
+                summarySubjectIds = emptyList(),
+                cacheUpdatedAt = null,
+                isShowingCachedData = false,
                 isLoadingWeek = false,
                 isLoadingGrades = false,
             )
+            try {
+                loadStudentScopedData(keepWeekDaysOnFailure = true)
+                if (preloadGeneration != generation || isLoggedOut()) return
+                loadGrades()
+            } finally {
+                preloadState = null
+            }
         }
     }
 
     /** The API returns several schedules; keep the one covering our class. */
     private fun filterBellsForClass(all: List<BellEntry>): List<BellEntry> {
-        val state = _state.value
+        val state = currentState()
         val classNumber = state.classNumber
             ?: state.className?.let { Regex("\\d{1,2}").find(it)?.value?.toIntOrNull() }
 
@@ -611,9 +765,10 @@ class AppRepository(
     }
 
     suspend fun loadBells() {
+        if (preloadState != null) return
         val client = api ?: return
-        val school = _state.value.schoolId ?: return
-        if (_state.value.isLoadingBells) return
+        val school = currentState().schoolId ?: return
+        if (currentState().isLoadingBells) return
         update { copy(isLoadingBells = true) }
         try {
             val raw = fetch("bells-$school") { client.bells(school) }
@@ -626,11 +781,11 @@ class AppRepository(
     }
 
     fun subjectTitle(key: String): String {
-        val fromSubjects = _state.value.subjects
+        val fromSubjects = currentState().subjects
             .firstOrNull { it.key == key || it.id.asFlexibleString() == key || it.uuid.asFlexibleString() == key }
             ?.resolvedTitle
         if (!fromSubjects.isNullOrBlank()) return fromSubjects
-        for (day in _state.value.weekDays) {
+        for (day in currentState().weekDays) {
             for (slot in day.slots) {
                 if (slot.subjectKey == key && slot.title.isNotBlank()) return slot.title
             }
@@ -689,7 +844,7 @@ class AppRepository(
             ids += key
         }
 
-        for (subject in _state.value.subjects) {
+        for (subject in currentState().subjects) {
             val candidates = listOfNotNull(subject.id.asFlexibleString(), subject.uuid.asFlexibleString())
             val key = candidates.firstOrNull { marksBySubject.containsKey(it) } ?: candidates.firstOrNull()
             if (key == null || !consumed.add(key)) continue
@@ -753,8 +908,9 @@ class AppRepository(
                 )
             }
         } else {
-            val resetDefault = settings.shouldResetDefaultChild(BuildConfig.VERSION_NAME)
-            val savedId = settings.state.value.activeChildId?.takeUnless { resetDefault }
+            // Open the last child the user actually opened. Only fall back to
+            // the youngest class if that child no longer exists in the account.
+            val savedId = settings.state.value.activeChildId
             val activeId = savedId?.takeIf { id -> children.any { it.id == id } }
                 ?: children.firstOrNull()?.id
             val child = children.firstOrNull { it.id == activeId }
@@ -795,7 +951,7 @@ class AppRepository(
         val range = classRequestRange(null)
         return children.associate { child ->
             val id = child.id.orEmpty()
-            val school = child.schoolId.asFlexibleString() ?: _state.value.schoolId.orEmpty()
+            val school = child.schoolId.asFlexibleString() ?: currentState().schoolId.orEmpty()
             val response = fetch("child-class-$school-$id") {
                 client.classes(school, id, range.first, range.second)
             }
@@ -853,7 +1009,7 @@ class AppRepository(
     }
 
     private suspend fun trimWeekCache(weeks: List<WeekActivityDto>) {
-        val state = _state.value
+        val state = currentState()
         if (state.classUuid == null) return
         val keys = weeks.map { cacheKey("week-${it.id}") }
         // Only this pupil's week entries may be trimmed.
@@ -862,19 +1018,29 @@ class AppRepository(
 
     private fun cacheKey(prefix: String, includeClass: Boolean = true): String = buildList {
         add(prefix)
-        add(_state.value.schoolId ?: "-")
-        add(_state.value.studentId ?: "-")
-        if (includeClass) add(_state.value.classUuid ?: "-")
+        add(currentState().schoolId ?: "-")
+        add(currentState().studentId ?: "-")
+        if (includeClass) add(currentState().classUuid ?: "-")
     }.joinToString("-")
 
     private suspend fun invalidateSession() {
+        // WorkManager may hit 401 while the app is closed. In that case keep
+        // the stored session: only an interactive request may log the user out.
+        if (!allowSessionInvalidation) return
+        preloadGeneration += 1
+        preloadState = null
         tokenStore.clear()
         cache.clear()
         resetData()
-        update { copy(phase = Phase.LoggedOut) }
+        update {
+            copy(
+                phase = Phase.LoggedOut,
+                loginMessage = context.getString(R.string.session_expired),
+            )
+        }
     }
 
-    private fun isLoggedOut(): Boolean = _state.value.phase is Phase.LoggedOut
+    private fun isLoggedOut(): Boolean = currentState().phase is Phase.LoggedOut
 
     private fun resetData() {
         update {
@@ -915,5 +1081,10 @@ class AppRepository(
         weekLoadToken += 1
     }
 
-    private fun update(block: AppState.() -> AppState) = _state.update(block)
+    private fun currentState(): AppState = preloadState ?: _state.value
+
+    private fun update(block: AppState.() -> AppState) {
+        val virtual = preloadState
+        if (virtual != null) preloadState = virtual.block() else _state.update(block)
+    }
 }

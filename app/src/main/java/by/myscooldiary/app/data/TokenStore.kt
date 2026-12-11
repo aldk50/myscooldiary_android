@@ -32,11 +32,13 @@ class TokenStore(context: Context) {
     }
 
     fun save(session: AuthSession) {
+        // commit(): the session must survive an immediate app kill, e.g. when
+        // the user closes the app right after signing in.
         prefs.edit()
             .putString(KEY_AUTH, session.authToken.trim())
             .putString(KEY_REFRESH, session.refreshToken.trim())
             .putLong(KEY_ISSUED, session.issuedAt)
-            .apply()
+            .commit()
     }
 
     fun clear() = prefs.edit().clear().apply()
