@@ -27,7 +27,7 @@
 - JDK 17+ (проверено с JDK 21), Android SDK platform 36, Gradle 8.9 (Wrapper включён).
 - `minSdk = 29` (Android 10), `targetSdk = 36`.
 - `applicationId = by.myscooldiary.app`. При переходе с версии с другим идентификатором пакета данные и сессия не переносятся — требуется повторный вход.
-- Версия: **1.0.2** (`versionCode = 3`).
+- Версия: **1.0.3** (`versionCode = 4`).
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\openjdk\jdk-21.0.8"
