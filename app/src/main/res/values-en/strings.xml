@@ -9,12 +9,6 @@
     <string name="login_web_title">Sign in</string>
     <string name="cancel">Cancel</string>
     <string name="login_closing">Saving session…</string>
-    <string name="login_by_password">Sign in with password</string>
-    <string name="login_by_web">Sign in via website</string>
-    <string name="login_username">Login</string>
-    <string name="login_password">Password</string>
-    <string name="remember_me">Remember me</string>
-    <string name="login_failed">Sign-in failed. Check your login and password.</string>
     <string name="session_expired">Session expired. Please sign in again.</string>
 
     <string name="loading">Loading…</string>
@@ -102,7 +96,7 @@
     <string name="user">User</string>
     <string name="auto_login">Automatic sign-in</string>
     <string name="auto_login_desc">Sign in without a password after the session expires</string>
-    <string name="credentials_missing">Sign in with "Remember me" first</string>
+    <string name="credentials_missing">Sign in via the website once to save the password</string>
     <string name="about">About</string>
     <string name="version">Version</string>
     <string name="disclaimer">The app collects no telemetry and sends no data to third-party servers. For automatic sign-in, the login and password are stored encrypted. The encryption key lives in Android Keystore and depends on the device ID (ANDROID_ID and build fingerprint), so the data cannot be decrypted on another device.</string>

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 data class AppSettings(
-    val themeMode: String = "dark",
+    val themeMode: String = "system",
     val accentId: String = "green",
     val activeChildId: String? = null,
     val autoLoginEnabled: Boolean = true,
@@ -17,7 +17,7 @@ class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("myscooldiary_settings", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(
         AppSettings(
-            themeMode = prefs.getString(KEY_THEME, "dark") ?: "dark",
+            themeMode = prefs.getString(KEY_THEME, "system") ?: "system",
             accentId = prefs.getString(KEY_ACCENT, "green") ?: "green",
             activeChildId = prefs.getString(KEY_CHILD, null),
             autoLoginEnabled = prefs.getBoolean(KEY_AUTO_LOGIN, true),
