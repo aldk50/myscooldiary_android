@@ -55,6 +55,8 @@ import by.myscooldiary.app.ui.components.EmptyState
 import by.myscooldiary.app.ui.components.LoadingState
 import by.myscooldiary.app.ui.components.MarkBadge
 import by.myscooldiary.app.util.DateParser
+import by.myscooldiary.app.util.LessonTime
+import by.myscooldiary.app.util.hhmm
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -74,7 +76,12 @@ fun DiaryScreen(
     }
     val currentIndex = weeks.indexOfFirst { it.id == state.currentWeekUuid }.takeIf { it >= 0 }
     val currentWeek = currentIndex?.let { weeks.getOrNull(it) } ?: weeks.firstOrNull()
-    val visibleDays = remember(state.weekDays) { state.weekDays.filter { it.slots.isNotEmpty() } }
+    val visibleDays = remember(state.weekDays) {
+        state.weekDays
+            .map { it.copy(slots = LessonTime.sortedSlots(it)) }
+            .filter { it.slots.isNotEmpty() }
+            .sortedBy { DateParser.parse(it.date.asFlexibleString()) ?: Long.MAX_VALUE }
+    }
 
     Scaffold(
         topBar = {
@@ -197,7 +204,7 @@ fun DiaryScreen(
                             LessonRow(slot)
                         }
                         val dayKey = day.date?.asFlexibleString().orEmpty()
-                        val endTime = lessonsEndTime(day, state.classNumber)
+                        val endTime = LessonTime.endTime(day, state.classNumber)
                         if (endTime != null) {
                             item(key = "end-$dayKey") { LessonsEndRow(endTime) }
                         }
@@ -297,7 +304,7 @@ private fun LessonRow(slot: LessonSlotDto) {
                 )
                 slot.startTime.asFlexibleString()?.let { time ->
                     Text(
-                        formatLessonTime(time),
+                        hhmm(time) ?: time,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -345,33 +352,4 @@ private fun LessonRow(slot: LessonSlotDto) {
     }
 }
 
-private const val FIRST_CLASS_LESSON_MINUTES = 35
-private const val LESSON_MINUTES = 45
 
-/** API does not always send end_time: fall back to last start + one lesson. */
-private fun lessonsEndTime(day: DiaryDayDto, classNumber: Int?): String? {
-    val rawEnd = day.slots.mapNotNull { it.endTime.asFlexibleString() }.lastOrNull()
-    if (rawEnd != null) return formatLessonTime(rawEnd)
-    val rawStart = day.slots.mapNotNull { it.startTime.asFlexibleString() }.lastOrNull()
-        ?: return null
-    val minutes = if (classNumber == 1) FIRST_CLASS_LESSON_MINUTES else LESSON_MINUTES
-    return addMinutes(formatLessonTime(rawStart), minutes)
-}
-
-private fun addMinutes(hhmm: String, minutes: Int): String {
-    val parts = hhmm.split(":").map { it.toIntOrNull() }
-    if (parts.size != 2 || parts[0] == null || parts[1] == null) return hhmm
-    val total = parts[0]!! * 60 + parts[1]!! + minutes
-    return "%02d:%02d".format(total / 60 % 24, total % 60)
-}
-
-private val timePattern = Regex("(\\d{1,2}):(\\d{2})")
-
-private fun formatLessonTime(raw: String): String {
-    val match = timePattern.find(raw)
-    return if (match != null) {
-        "${match.groupValues[1].padStart(2, '0')}:${match.groupValues[2]}"
-    } else {
-        raw.trim().take(5)
-    }
-}
