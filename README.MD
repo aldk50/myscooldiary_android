@@ -1,4 +1,4 @@
-﻿# MyScoolDiary
+# MyScoolDiary
 
 РќРµРѕС„РёС†РёР°Р»СЊРЅС‹Р№ РєР»РёРµРЅС‚ СЌР»РµРєС‚СЂРѕРЅРЅРѕРіРѕ РґРЅРµРІРЅРёРєР° [e-schools.by](https://e-schools.by) РґР»СЏ Android 10+, РЅР°РїРёСЃР°РЅРЅС‹Р№ РЅР° Kotlin Рё Jetpack Compose.
 
@@ -27,7 +27,7 @@
 - JDK 17+ (РїСЂРѕРІРµСЂРµРЅРѕ СЃ JDK 21), Android SDK platform 36, Gradle 8.9 (Wrapper РІРєР»СЋС‡С‘РЅ).
 - `minSdk = 29` (Android 10), `targetSdk = 36`.
 - `applicationId = by.myscooldiary.app`. РџСЂРё РїРµСЂРµС…РѕРґРµ СЃ РІРµСЂСЃРёРё СЃ РґСЂСѓРіРёРј РёРґРµРЅС‚РёС„РёРєР°С‚РѕСЂРѕРј РїР°РєРµС‚Р° РґР°РЅРЅС‹Рµ Рё СЃРµСЃСЃРёСЏ РЅРµ РїРµСЂРµРЅРѕСЃСЏС‚СЃСЏ вЂ” С‚СЂРµР±СѓРµС‚СЃСЏ РїРѕРІС‚РѕСЂРЅС‹Р№ РІС…РѕРґ.
-- Р’РµСЂСЃРёСЏ: **1.0.4** (`versionCode = 5`).
+- Версия: **1.0.6** (`versionCode = 7`).
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\openjdk\jdk-21.0.8"
