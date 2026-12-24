@@ -79,6 +79,7 @@ fun DiaryScreen(
     val currentIndex = weeks.indexOfFirst { it.id == state.currentWeekUuid }.takeIf { it >= 0 }
     val actualIndex = weeks.indexOfFirst { it.id == state.actualWeekUuid }.takeIf { it >= 0 }
     val currentWeek = currentIndex?.let { weeks.getOrNull(it) } ?: weeks.firstOrNull()
+    var weekNavDirection by remember { mutableStateOf(0) } // -1 = left, +1 = right, 0 = default
     val visibleDays = remember(state.weekDays) {
         state.weekDays
             .map { it.copy(slots = LessonTime.sortedSlots(it)) }
@@ -86,7 +87,7 @@ fun DiaryScreen(
             .sortedBy { DateParser.parse(it.date.asFlexibleString()) ?: Long.MAX_VALUE }
     }
     val listState = rememberLazyListState()
-    val focusIndex = remember(visibleDays, state.currentWeekUuid, state.actualWeekUuid, state.classNumber, currentIndex, actualIndex) {
+    val focusIndex = remember(visibleDays, state.currentWeekUuid, state.actualWeekUuid, state.classNumber, weekNavDirection) {
         fun headerIndex(targetDayIndex: Int): Int {
             var index = 0
             for (i in 0 until targetDayIndex) {
@@ -97,34 +98,28 @@ fun DiaryScreen(
         }
 
         if (state.currentWeekUuid == null || visibleDays.isEmpty()) -1
-        else {
-            val actual = actualIndex
-            val current = currentIndex
-            when {
-                actual != null && current != null && current < actual -> headerIndex(visibleDays.lastIndex)
-                actual != null && current != null && current > actual -> 0
-                state.currentWeekUuid == state.actualWeekUuid -> {
-                    val today = java.time.LocalDate.now(java.time.ZoneId.systemDefault())
-                    var index = 0
-                    var result = -1
-                    for (day in visibleDays) {
-                        val localDate = DateParser.parse(day.date.asFlexibleString())
-                            ?.let {
-                                java.time.Instant.ofEpochMilli(it)
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDate()
-                            }
-                        if (result < 0 && localDate != null && !localDate.isBefore(today)) result = index
-                        if (localDate == today) {
-                            result = index
-                            break
-                        }
-                        index += 1 + day.slots.size + if (LessonTime.endTime(day, state.classNumber) != null) 1 else 0
+        else if (state.currentWeekUuid == state.actualWeekUuid) {
+            val today = java.time.LocalDate.now(java.time.ZoneId.systemDefault())
+            var index = 0
+            var result = -1
+            for (day in visibleDays) {
+                val localDate = DateParser.parse(day.date.asFlexibleString())
+                    ?.let {
+                        java.time.Instant.ofEpochMilli(it)
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate()
                     }
-                    result
+                if (result < 0 && localDate != null && !localDate.isBefore(today)) result = index
+                if (localDate == today) {
+                    result = index
+                    break
                 }
-                else -> 0
+                index += 1 + day.slots.size + if (LessonTime.endTime(day, state.classNumber) != null) 1 else 0
             }
+            result
+        } else when (weekNavDirection) {
+            -1 -> headerIndex(visibleDays.lastIndex)
+            else -> 0
         }
     }
     LaunchedEffect(focusIndex, state.currentWeekUuid) {
@@ -155,7 +150,10 @@ fun DiaryScreen(
                     // Only offer the reset while viewing another week.
                     val actual = state.actualWeekUuid
                     if (actual != null && state.currentWeekUuid != actual) {
-                        IconButton(onClick = { viewModel.resetToCurrentWeek() }) {
+                        IconButton(onClick = {
+                            weekNavDirection = 0
+                            viewModel.resetToCurrentWeek()
+                        }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_undo),
                                 contentDescription = stringResource(R.string.reset_to_current),
@@ -188,6 +186,7 @@ fun DiaryScreen(
                             currentWeek = currentWeek,
                             weeks = weeks,
                             viewModel = viewModel,
+                            onDirection = { weekNavDirection = it },
                             modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp),
                         )
                     }
@@ -238,6 +237,7 @@ private fun WeekSelectorCard(
     currentWeek: by.myscooldiary.app.data.api.dto.WeekActivityDto?,
     weeks: List<by.myscooldiary.app.data.api.dto.WeekActivityDto>,
     viewModel: AppViewModel,
+    onDirection: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -251,7 +251,7 @@ private fun WeekSelectorCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
-                onClick = { move(currentIndex, -1, weeks, viewModel) },
+                onClick = { onDirection(-1); move(currentIndex, -1, weeks, viewModel) },
                 enabled = canMove(currentIndex, -1, weeks),
                 modifier = Modifier.size(28.dp),
             ) {
@@ -271,7 +271,7 @@ private fun WeekSelectorCard(
                 )
             }
             IconButton(
-                onClick = { move(currentIndex, 1, weeks, viewModel) },
+                onClick = { onDirection(1); move(currentIndex, 1, weeks, viewModel) },
                 enabled = canMove(currentIndex, 1, weeks),
                 modifier = Modifier.size(28.dp),
             ) {
