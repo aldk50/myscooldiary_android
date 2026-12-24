@@ -942,6 +942,7 @@ class AppRepository(
 
         val today = nowMillis()
         return parsed.firstOrNull { it.second <= today && today <= it.third }?.first
+            ?: parsed.lastOrNull { it.third < today }?.first
             ?: parsed.firstOrNull { it.second > today }?.first
             ?: parsed.lastOrNull()?.first
     }
