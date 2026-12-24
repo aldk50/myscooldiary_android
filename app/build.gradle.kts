@@ -1,4 +1,4 @@
-import java.util.Properties
+﻿import java.util.Properties
 
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
@@ -21,8 +21,8 @@ android {
         applicationId = "by.myscooldiary.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
         // Drop localized resources from libraries we do not use.
         resConfigs("ru", "en")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -122,10 +122,7 @@ fun DiaryScreen(
             modifier = Modifier.padding(padding).fillMaxSize(),
         ) {
             when {
-                state.isLoadingWeek && visibleDays.isEmpty() ->
-                    LoadingState(stringResource(R.string.loading_week), Modifier.fillMaxSize())
-
-                weeks.isEmpty() && visibleDays.isEmpty() -> EmptyState(
+                weeks.isEmpty() && visibleDays.isEmpty() && !state.isLoadingWeek -> EmptyState(
                     iconPainter = painterResource(R.drawable.ic_app_book),
                     title = stringResource(R.string.no_diary),
                     description = stringResource(R.string.no_diary_desc),
@@ -134,82 +131,103 @@ fun DiaryScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                visibleDays.isEmpty() -> EmptyState(
-                    iconPainter = painterResource(R.drawable.ic_app_calendar),
-                    title = stringResource(R.string.no_lessons),
-                    description = stringResource(R.string.no_lessons_desc),
-                    actionLabel = stringResource(R.string.retry),
-                    onAction = {
-                        state.currentWeekUuid?.let { viewModel.loadWeek(it) }
-                            ?: viewModel.refresh(force = true)
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                else -> Column(modifier = Modifier.fillMaxSize()) {
+                    if (weeks.isNotEmpty()) {
+                        WeekSelectorCard(
+                            currentIndex = currentIndex,
+                            currentWeek = currentWeek,
+                            weeks = weeks,
+                            viewModel = viewModel,
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp),
+                        )
+                    }
 
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
-                ) {
-                    stickyHeader(key = "week-switcher") {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.9f),
-                            ),
+                    when {
+                        state.isLoadingWeek && visibleDays.isEmpty() ->
+                            LoadingState(stringResource(R.string.loading_week), Modifier.fillMaxSize())
+
+                        visibleDays.isEmpty() -> EmptyState(
+                            iconPainter = painterResource(R.drawable.ic_app_calendar),
+                            title = stringResource(R.string.no_lessons),
+                            description = stringResource(R.string.no_lessons_desc),
+                            actionLabel = stringResource(R.string.retry),
+                            onAction = {
+                                state.currentWeekUuid?.let { viewModel.loadWeek(it) }
+                                    ?: viewModel.refresh(force = true)
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+
+                        else -> LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().height(32.dp)
-                                    .padding(horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                IconButton(
-                                    onClick = { move(currentIndex, -1, weeks, viewModel) },
-                                    enabled = canMove(currentIndex, -1, weeks),
-                                    modifier = Modifier.size(28.dp),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_previous),
-                                        contentDescription = stringResource(R.string.previous_week),
-                                    )
+                            visibleDays.forEach { day ->
+                                item(key = "header-${day.date?.asFlexibleString()}") { DayHeader(day, locale) }
+                                items(day.slots, key = { "slot-${day.date?.asFlexibleString()}-${it.numberText}" }) { slot ->
+                                    LessonRow(slot)
                                 }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Text(
-                                        currentWeek?.title?.takeIf { it.isNotBlank() }
-                                            ?: stringResource(R.string.week),
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            lineHeight = 14.sp,
-                                        ),
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { move(currentIndex, 1, weeks, viewModel) },
-                                    enabled = canMove(currentIndex, 1, weeks),
-                                    modifier = Modifier.size(28.dp),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_next),
-                                        contentDescription = stringResource(R.string.next_week),
-                                    )
+                                val dayKey = day.date?.asFlexibleString().orEmpty()
+                                val endTime = LessonTime.endTime(day, state.classNumber)
+                                if (endTime != null) {
+                                    item(key = "end-$dayKey") { LessonsEndRow(endTime) }
                                 }
                             }
                         }
                     }
-
-                    visibleDays.forEach { day ->
-                        item(key = "header-${day.date?.asFlexibleString()}") { DayHeader(day, locale) }
-                        items(day.slots, key = { "slot-${day.date?.asFlexibleString()}-${it.numberText}" }) { slot ->
-                            LessonRow(slot)
-                        }
-                        val dayKey = day.date?.asFlexibleString().orEmpty()
-                        val endTime = LessonTime.endTime(day, state.classNumber)
-                        if (endTime != null) {
-                            item(key = "end-$dayKey") { LessonsEndRow(endTime) }
-                        }
-                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekSelectorCard(
+    currentIndex: Int?,
+    currentWeek: by.myscooldiary.app.data.api.dto.WeekActivityDto?,
+    weeks: List<by.myscooldiary.app.data.api.dto.WeekActivityDto>,
+    viewModel: AppViewModel,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.9f),
+        ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = { move(currentIndex, -1, weeks, viewModel) },
+                enabled = canMove(currentIndex, -1, weeks),
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_previous),
+                    contentDescription = stringResource(R.string.previous_week),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    currentWeek?.title?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.week),
+                    style = MaterialTheme.typography.titleSmall.copy(lineHeight = 14.sp),
+                )
+            }
+            IconButton(
+                onClick = { move(currentIndex, 1, weeks, viewModel) },
+                enabled = canMove(currentIndex, 1, weeks),
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_next),
+                    contentDescription = stringResource(R.string.next_week),
+                )
             }
         }
     }
