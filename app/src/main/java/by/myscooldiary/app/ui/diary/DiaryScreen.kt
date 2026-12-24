@@ -77,6 +77,7 @@ fun DiaryScreen(
         )
     }
     val currentIndex = weeks.indexOfFirst { it.id == state.currentWeekUuid }.takeIf { it >= 0 }
+    val actualIndex = weeks.indexOfFirst { it.id == state.actualWeekUuid }.takeIf { it >= 0 }
     val currentWeek = currentIndex?.let { weeks.getOrNull(it) } ?: weeks.firstOrNull()
     val visibleDays = remember(state.weekDays) {
         state.weekDays
@@ -85,29 +86,45 @@ fun DiaryScreen(
             .sortedBy { DateParser.parse(it.date.asFlexibleString()) ?: Long.MAX_VALUE }
     }
     val listState = rememberLazyListState()
-    val focusIndex = remember(visibleDays, state.currentWeekUuid, state.actualWeekUuid, state.classNumber) {
-        if (state.currentWeekUuid == null || state.currentWeekUuid != state.actualWeekUuid) -1
-        else {
-            val today = java.time.LocalDate.now(java.time.ZoneId.systemDefault())
+    val focusIndex = remember(visibleDays, state.currentWeekUuid, state.actualWeekUuid, state.classNumber, currentIndex, actualIndex) {
+        fun headerIndex(targetDayIndex: Int): Int {
             var index = 0
-            var result = -1
-            for (day in visibleDays) {
-                val localDate = DateParser.parse(day.date.asFlexibleString())
-                    ?.let {
-                        java.time.Instant.ofEpochMilli(it)
-                            .atZone(java.time.ZoneId.systemDefault())
-                            .toLocalDate()
-                    }
-                if (result < 0 && localDate != null && !localDate.isBefore(today)) {
-                    result = index
-                }
-                if (localDate == today) {
-                    result = index
-                    break
-                }
-                index += 1 + day.slots.size + if (LessonTime.endTime(day, state.classNumber) != null) 1 else 0
+            for (i in 0 until targetDayIndex) {
+                val d = visibleDays[i]
+                index += 1 + d.slots.size + if (LessonTime.endTime(d, state.classNumber) != null) 1 else 0
             }
-            result
+            return index
+        }
+
+        if (state.currentWeekUuid == null || visibleDays.isEmpty()) -1
+        else {
+            val actual = actualIndex
+            val current = currentIndex
+            when {
+                actual != null && current != null && current < actual -> headerIndex(visibleDays.lastIndex)
+                actual != null && current != null && current > actual -> 0
+                state.currentWeekUuid == state.actualWeekUuid -> {
+                    val today = java.time.LocalDate.now(java.time.ZoneId.systemDefault())
+                    var index = 0
+                    var result = -1
+                    for (day in visibleDays) {
+                        val localDate = DateParser.parse(day.date.asFlexibleString())
+                            ?.let {
+                                java.time.Instant.ofEpochMilli(it)
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toLocalDate()
+                            }
+                        if (result < 0 && localDate != null && !localDate.isBefore(today)) result = index
+                        if (localDate == today) {
+                            result = index
+                            break
+                        }
+                        index += 1 + day.slots.size + if (LessonTime.endTime(day, state.classNumber) != null) 1 else 0
+                    }
+                    result
+                }
+                else -> 0
+            }
         }
     }
     LaunchedEffect(focusIndex, state.currentWeekUuid) {
