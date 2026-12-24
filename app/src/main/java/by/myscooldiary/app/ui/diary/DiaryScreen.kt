@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.AlertDialog
@@ -31,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +83,37 @@ fun DiaryScreen(
             .map { it.copy(slots = LessonTime.sortedSlots(it)) }
             .filter { it.slots.isNotEmpty() }
             .sortedBy { DateParser.parse(it.date.asFlexibleString()) ?: Long.MAX_VALUE }
+    }
+    val listState = rememberLazyListState()
+    val focusIndex = remember(visibleDays, state.currentWeekUuid, state.actualWeekUuid, state.classNumber) {
+        if (state.currentWeekUuid == null || state.currentWeekUuid != state.actualWeekUuid) -1
+        else {
+            val today = java.time.LocalDate.now(java.time.ZoneId.systemDefault())
+            var index = 0
+            var result = -1
+            for (day in visibleDays) {
+                val localDate = DateParser.parse(day.date.asFlexibleString())
+                    ?.let {
+                        java.time.Instant.ofEpochMilli(it)
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate()
+                    }
+                if (result < 0 && localDate != null && !localDate.isBefore(today)) {
+                    result = index
+                }
+                if (localDate == today) {
+                    result = index
+                    break
+                }
+                index += 1 + day.slots.size + if (LessonTime.endTime(day, state.classNumber) != null) 1 else 0
+            }
+            result
+        }
+    }
+    LaunchedEffect(focusIndex, state.currentWeekUuid) {
+        if (focusIndex >= 0) {
+            listState.scrollToItem(focusIndex)
+        }
     }
 
     Scaffold(
@@ -160,6 +193,7 @@ fun DiaryScreen(
 
                         else -> LazyColumn(
                             modifier = Modifier.fillMaxSize(),
+                            state = listState,
                             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                         ) {
                             visibleDays.forEach { day ->
