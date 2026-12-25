@@ -69,6 +69,7 @@ import by.myscooldiary.app.ui.components.EmptyState
 import by.myscooldiary.app.ui.components.LoadingState
 import by.myscooldiary.app.ui.bells.BellsScreen
 import by.myscooldiary.app.ui.diary.DiaryScreen
+import by.myscooldiary.app.ui.electives.ElectivesScreen
 import by.myscooldiary.app.ui.grades.GradesScreen
 import by.myscooldiary.app.ui.grades.SubjectDetailScreen
 import by.myscooldiary.app.ui.login.LoginScreen
@@ -328,6 +329,26 @@ private fun MainContent(
                         modifier = Modifier.padding(horizontal = 12.dp),
                     )
                 }
+                NavigationDrawerItem(
+                    label = { Text(stringResource(R.string.electives_title)) },
+                    icon = {
+                        Icon(
+                            painterResource(R.drawable.ic_app_book),
+                            contentDescription = null,
+                        )
+                    },
+                    selected = currentRoute == "electives",
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        if (currentRoute != "electives") {
+                            navController.navigate("electives") {
+                                popUpTo(Tab.DIARY.route) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
             }
         },
     ) {
@@ -366,6 +387,13 @@ private fun MainContent(
                             state = state,
                             viewModel = viewModel,
                             onOpenDrawer = { scope.launch { drawerState.open() } },
+                        )
+                    }
+                    composable("electives") {
+                        ElectivesScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            onBack = { navController.popBackStack() },
                         )
                     }
                     composable("subject/{key}") { entry ->

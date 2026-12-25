@@ -123,4 +123,26 @@
     <string name="about">О приложении</string>
     <string name="version">Версия</string>
     <string name="disclaimer">Приложение не собирает телеметрию и не отправляет данные на сторонние серверы. Для автоматического входа логин и пароль сохраняются в зашифрованном виде. Ключ шифрования хранится в Android Keystore и зависит от ID устройства (ANDROID_ID и fingerprint сборки), поэтому данные не расшифруются на другом устройстве.</string>
+    <string name="back">Назад</string>
+    <string name="ok">ОК</string>
+    <string name="save">Сохранить</string>
+    <string name="delete">Удалить</string>
+    <string name="edit">Изменить</string>
+
+    <string name="electives_title">Факультативы</string>
+    <string name="elective_add">Добавить факультатив</string>
+    <string name="elective_add_title">Новый факультатив</string>
+    <string name="elective_edit_title">Редактирование факультатива</string>
+    <string name="elective_name">Название факультатива</string>
+    <string name="elective_period">Период действия</string>
+    <string name="elective_weekdays">Дни недели</string>
+    <string name="elective_lesson_number">Номер урока</string>
+    <string name="elective_lesson_number_value">Урок: %1$d</string>
+    <string name="elective_bells_not_loaded">Звонки не загружены. Откройте экран звонков или повторите позже.</string>
+    <string name="elective_select_days_first">Сначала выберите дни недели.</string>
+    <string name="elective_no_slots_available">Нет доступных номеров уроков после основных занятий для выбранных дней.</string>
+    <string name="electives_empty_title">Факультативов пока нет</string>
+    <string name="electives_empty_desc">Добавьте факультатив для выбранного ребёнка.</string>
+    <string name="elective_delete_title">Удалить факультатив?</string>
+    <string name="elective_delete_message">Факультатив «%1$s» будет удалён.</string>
 </resources>

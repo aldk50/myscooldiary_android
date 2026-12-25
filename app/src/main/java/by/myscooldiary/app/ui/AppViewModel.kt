@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import by.myscooldiary.app.R
 import by.myscooldiary.app.data.AuthSession
+import by.myscooldiary.app.data.ElectivesStore
 import by.myscooldiary.app.data.SettingsStore
 import by.myscooldiary.app.data.StoredCredentials
 import by.myscooldiary.app.data.UpdateStore
 import by.myscooldiary.app.data.api.dto.ChildDto
+import by.myscooldiary.app.data.model.Elective
 import by.myscooldiary.app.data.repository.AppRepository
 import by.myscooldiary.app.data.repository.Phase
 import by.myscooldiary.app.util.UpdateChecker
@@ -28,10 +30,12 @@ class AppViewModel(
     private val updateChecker: UpdateChecker,
     private val updateStore: UpdateStore,
     private val updateInstaller: UpdateInstaller,
+    private val electivesStore: ElectivesStore,
 ) : ViewModel() {
     val state = repository.state
     val settingsState = settings.state
     val networkOnline = repository.networkOnline
+    val electives = electivesStore.electives
 
     private val _toggleError = MutableSharedFlow<Int>()
     val toggleError: SharedFlow<Int> = _toggleError.asSharedFlow()
@@ -209,4 +213,10 @@ class AppViewModel(
     fun setAccent(id: String) = settings.setAccent(id)
 
     fun setActiveChild(id: String) = settings.setActiveChild(id)
+
+    fun upsertElective(elective: Elective) = electivesStore.upsert(elective)
+
+    fun deleteElective(id: String) = electivesStore.delete(id)
+
+    fun newElectiveId(): String = electivesStore.newId()
 }

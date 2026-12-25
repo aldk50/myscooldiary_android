@@ -33,6 +33,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,8 @@ import by.myscooldiary.app.R
 import by.myscooldiary.app.data.api.dto.DiaryDayDto
 import by.myscooldiary.app.data.api.dto.LessonSlotDto
 import by.myscooldiary.app.data.api.dto.asFlexibleString
+import by.myscooldiary.app.data.api.dto.asInt
+import by.myscooldiary.app.data.model.Elective
 import by.myscooldiary.app.data.repository.AppState
 import by.myscooldiary.app.domain.MarkValue
 import by.myscooldiary.app.ui.AppViewModel
@@ -59,6 +62,11 @@ import by.myscooldiary.app.ui.components.MarkBadge
 import by.myscooldiary.app.util.DateParser
 import by.myscooldiary.app.util.LessonTime
 import by.myscooldiary.app.util.hhmm
+import kotlinx.serialization.json.JsonPrimitive
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -69,6 +77,10 @@ fun DiaryScreen(
     onOpenDrawer: () -> Unit,
 ) {
     val locale = Locale.getDefault()
+    val allElectives by viewModel.electives.collectAsState()
+    val studentElectives = remember(allElectives, state.studentId) {
+        allElectives.filter { it.studentId == state.studentId }
+    }
     val weeks = remember(state.weeks) {
         state.weeks.sortedWith(
             compareBy<by.myscooldiary.app.data.api.dto.WeekActivityDto> {
@@ -80,11 +92,22 @@ fun DiaryScreen(
     val actualIndex = weeks.indexOfFirst { it.id == state.actualWeekUuid }.takeIf { it >= 0 }
     val currentWeek = currentIndex?.let { weeks.getOrNull(it) } ?: weeks.firstOrNull()
     var weekNavDirection by remember { mutableStateOf(0) } // -1 = left, +1 = right, 0 = default
-    val visibleDays = remember(state.weekDays) {
+    val visibleDays = remember(state.weekDays, studentElectives, state.bells) {
+        val hasAnyMainLessons = state.weekDays.any { it.slots.isNotEmpty() }
         state.weekDays
-            .map { it.copy(slots = LessonTime.sortedSlots(it)) }
+            .map { day ->
+                val sorted = LessonTime.sortedSlots(day)
+                val merged = if (!hasAnyMainLessons) sorted
+                else mergeElectives(day = day, mainSlots = sorted, electives = studentElectives, bells = state.bells)
+                day.copy(slots = merged)
+            }
             .filter { it.slots.isNotEmpty() }
             .sortedBy { DateParser.parse(it.date.asFlexibleString()) ?: Long.MAX_VALUE }
+    }
+    LaunchedEffect(studentElectives.isNotEmpty(), state.bells.isEmpty(), state.studentId) {
+        if (studentElectives.isNotEmpty() && state.bells.isEmpty()) {
+            viewModel.loadBells()
+        }
     }
     val listState = rememberLazyListState()
     val focusIndex = remember(visibleDays, state.currentWeekUuid, state.actualWeekUuid, state.classNumber, weekNavDirection) {
@@ -214,8 +237,11 @@ fun DiaryScreen(
                         ) {
                             visibleDays.forEach { day ->
                                 item(key = "header-${day.date?.asFlexibleString()}") { DayHeader(day, locale) }
-                                items(day.slots, key = { "slot-${day.date?.asFlexibleString()}-${it.numberText}" }) { slot ->
-                                    LessonRow(slot)
+                                items(day.slots.size) { index ->
+                                    val slot = day.slots[index]
+                                    androidx.compose.runtime.key("slot-${day.date?.asFlexibleString()}-${slot.numberText}-$index-${slot.title}") {
+                                        LessonRow(slot)
+                                    }
                                 }
                                 val dayKey = day.date?.asFlexibleString().orEmpty()
                                 val endTime = LessonTime.endTime(day, state.classNumber)
@@ -421,4 +447,58 @@ private fun LessonRow(slot: LessonSlotDto) {
     }
 }
 
+private fun mergeElectives(
+    day: DiaryDayDto,
+    mainSlots: List<LessonSlotDto>,
+    electives: List<Elective>,
+    bells: List<by.myscooldiary.app.data.api.dto.BellEntry>,
+): List<LessonSlotDto> {
+    if (electives.isEmpty()) return mainSlots
+    val dayDate = parseDayLocalDate(day.date.asFlexibleString()) ?: return mainSlots
+    val dow = dayDate.dayOfWeek.value
+    val iso = dayDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
+    val mainNumbers = mainSlots.mapNotNull { it.number.asInt() }.toSet()
 
+    val extra = electives.filter { elective ->
+        dow in elective.weekdays &&
+            elective.lessonNumber !in mainNumbers &&
+            isWithinPeriod(iso, elective.startDate, elective.endDate)
+    }.map { elective ->
+        val bell = bells.firstOrNull { it.number == elective.lessonNumber }
+        LessonSlotDto(
+            number = JsonPrimitive(elective.lessonNumber),
+            startTime = bell?.startTime?.let { JsonPrimitive(it) },
+            endTime = bell?.endTime?.let { JsonPrimitive(it) },
+            subjectTitle = JsonPrimitive(elective.name),
+            sectionTitle = JsonPrimitive("Факультатив"),
+        )
+    }
+
+    if (extra.isEmpty()) return mainSlots
+    return (mainSlots + extra).sortedWith(
+        compareBy<LessonSlotDto> { it.number.asInt() ?: Int.MAX_VALUE }
+            .thenBy { it.startTime.asFlexibleString().orEmpty() }
+    )
+}
+
+private fun parseDayLocalDate(raw: String?): LocalDate? {
+    if (raw.isNullOrBlank()) return null
+    val millis = DateParser.parse(raw)
+    if (millis != null) {
+        return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+    }
+    return runCatching { LocalDate.parse(raw, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
+        ?: runCatching { LocalDate.parse(raw, DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrNull()
+}
+
+private fun isWithinPeriod(dayIso: String, start: String, end: String): Boolean {
+    val day = runCatching { LocalDate.parse(dayIso, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull() ?: return false
+    val startDate = parseIsoOrDmy(start) ?: return false
+    val endDate = parseIsoOrDmy(end) ?: return false
+    return !day.isBefore(startDate) && !day.isAfter(endDate)
+}
+
+private fun parseIsoOrDmy(value: String): LocalDate? {
+    return runCatching { LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
+        ?: runCatching { LocalDate.parse(value, DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrNull()
+}

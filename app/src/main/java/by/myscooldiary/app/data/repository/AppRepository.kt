@@ -767,18 +767,62 @@ class AppRepository(
     }
 
     suspend fun loadBells() {
-        if (preloadState != null) return
-        val client = api ?: return
-        val school = currentState().schoolId ?: return
-        if (currentState().isLoadingBells) return
-        update { copy(isLoadingBells = true) }
+        // Do not touch preloadState: bells are school-level and must not be lost
+        // when background child preloading swaps the virtual state.
+        val client = api
+        val school = _state.value.schoolId ?: run {
+            android.util.Log.e("MyScoolDiary", "bells: no schoolId")
+            return
+        }
+        if (_state.value.isLoadingBells) {
+            android.util.Log.e("MyScoolDiary", "bells: already loading")
+            return
+        }
+        android.util.Log.e("MyScoolDiary", "bells: start school=$school")
+        _state.update { it.copy(isLoadingBells = true) }
         try {
-            val raw = fetch("bells-$school") { client.bells(school) }
-            if (raw != null && !isLoggedOut()) {
-                update { copy(bells = filterBellsForClass(BellsParser.parse(raw))) }
+            val key = "bells-$school"
+            val raw = if (!networkMonitor.isOnline()) {
+                android.util.Log.e("MyScoolDiary", "fetch($key) offline")
+                val entry = runCatching { cache.load<kotlinx.serialization.json.JsonElement>(key) }.getOrNull()
+                if (entry != null) _state.update { it.copy(cacheUpdatedAt = entry.updatedAt, isShowingCachedData = true) }
+                entry?.value
+            } else {
+                val apiClient = client
+                if (apiClient == null) {
+                    android.util.Log.e("MyScoolDiary", "fetch($key) no api online")
+                    val entry = runCatching { cache.load<kotlinx.serialization.json.JsonElement>(key) }.getOrNull()
+                    if (entry != null) _state.update { it.copy(cacheUpdatedAt = entry.updatedAt, isShowingCachedData = true) }
+                    entry?.value
+                } else {
+                    try {
+                        val value = apiClient.bells(school)
+                        cache.save(key, value, nowMillis())
+                        _state.update { it.copy(cacheUpdatedAt = null, isShowingCachedData = false) }
+                        value
+                    } catch (e: UnauthorizedException) {
+                        android.util.Log.e("MyScoolDiary", "fetch($key) unauthorized", e)
+                        invalidateSession()
+                        null
+                    } catch (e: Exception) {
+                        android.util.Log.e("MyScoolDiary", "fetch($key) error online=${networkMonitor.isOnline()}", e)
+                        val entry = runCatching { cache.load<kotlinx.serialization.json.JsonElement>(key) }.getOrNull()
+                        if (entry != null) _state.update { it.copy(cacheUpdatedAt = entry.updatedAt, isShowingCachedData = true) }
+                        entry?.value
+                    }
+                }
             }
+            android.util.Log.e("MyScoolDiary", "bells: raw=${raw != null} loggedOut=${isLoggedOut()}")
+            if (raw != null && !isLoggedOut()) {
+                val parsed = BellsParser.parse(raw)
+                android.util.Log.e("MyScoolDiary", "bells: parsed=${parsed.size}")
+                _state.update { it.copy(bells = filterBellsForClass(parsed)) }
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("MyScoolDiary", "bells: error", e)
         } finally {
-            update { copy(isLoadingBells = false) }
+            _state.update { it.copy(isLoadingBells = false) }
+            android.util.Log.e("MyScoolDiary", "bells: done")
         }
     }
 
@@ -988,6 +1032,7 @@ class AppRepository(
     ): T? {
         // No point waiting for a timeout while the device is offline.
         if (!networkMonitor.isOnline()) {
+            android.util.Log.e("MyScoolDiary", "fetch($key) offline")
             cacheFallbackCount += 1
             return cached(key)
         }
@@ -997,9 +1042,11 @@ class AppRepository(
             update { copy(cacheUpdatedAt = null, isShowingCachedData = false) }
             value
         } catch (e: UnauthorizedException) {
+            android.util.Log.e("MyScoolDiary", "fetch($key) unauthorized", e)
             invalidateSession()
             null
         } catch (e: Exception) {
+            android.util.Log.e("MyScoolDiary", "fetch($key) error online=${networkMonitor.isOnline()}", e)
             cacheFallbackCount += 1
             cached(key)
         }

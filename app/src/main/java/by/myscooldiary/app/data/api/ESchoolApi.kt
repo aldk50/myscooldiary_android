@@ -184,7 +184,10 @@ class ESchoolApi(
         connection.connectTimeout = 10_000
         connection.readTimeout = 10_000
         connection.setRequestProperty("User-Agent", "MyScoolDiary/1.0")
-        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("Accept", "application/json, text/plain, */*")
+        connection.setRequestProperty("Accept-Language", "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7")
+        connection.setRequestProperty("Origin", "https://diary.e-schools.by")
+        connection.setRequestProperty("Referer", "https://diary.e-schools.by/")
         contentType?.let { connection.setRequestProperty("Content-Type", it) }
         token?.let { connection.setRequestProperty("Authorization", it.trim()) }
         runCatching { CookieManager.getInstance().getCookie(url) }

@@ -3,6 +3,7 @@ package by.myscooldiary.app
 import android.content.Context
 import androidx.room.Room
 import by.myscooldiary.app.data.CredentialStore
+import by.myscooldiary.app.data.ElectivesStore
 import by.myscooldiary.app.data.SettingsStore
 import by.myscooldiary.app.data.TokenStore
 import by.myscooldiary.app.data.UpdateStore
@@ -24,6 +25,7 @@ class AppContainer(context: Context) {
     val updateStore by lazy { UpdateStore(appContext) }
     val updateChecker by lazy { UpdateChecker() }
     val updateInstaller by lazy { UpdateInstaller(appContext) }
+    val electivesStore by lazy { ElectivesStore(appContext) }
     val repository by lazy {
         AppRepository(
             context = appContext,

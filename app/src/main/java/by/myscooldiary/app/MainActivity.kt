@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
                         container.updateChecker,
                         container.updateStore,
                         container.updateInstaller,
+                        container.electivesStore,
                     ) as T
             }
             val viewModel: AppViewModel = ViewModelProvider(this, factory)[AppViewModel::class.java]

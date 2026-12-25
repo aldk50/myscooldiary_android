@@ -21,8 +21,8 @@ android {
         applicationId = "by.myscooldiary.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "1.0.7"
         // Drop localized resources from libraries we do not use.
         resConfigs("ru", "en")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
